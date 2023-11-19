@@ -9,7 +9,7 @@ int pwd(){
     char* chemin = malloc(1024*sizeof(char));
     assert(chemin);
     if(getcwd(chemin,1024)== NULL){
-        perror("erreur sur getcwd");
+        fprintf(stderr, "Erreur sur getcwd\n");
         return 1;
     }
     printf("%s\n",chemin);
@@ -25,13 +25,13 @@ int transformerStringEnInt(char* a){
 }
 
 int exitCommande(char* a){
-    int result = transformerStringEnInt(a+5);
+    int result = transformerStringEnInt(a);
 
     if(result == 0){
-        printf("aurevoir");
+        printf("Au revoir\n");
         exit(0);
     }else{
-        printf("aurevoir");
+        printf("Au revoir\n");
         exit(result);
     }
 }

@@ -1,7 +1,19 @@
-CC=gcc #Le compilateur à utiliser
-TARGET=jsh #Nom du fichier à créer
+CC = gcc
+CFLAGS = -Wall -g
 
-all:
-	$(CC) -o $(TARGET) -I -Wall -g commande.c jsh.c -lreadline
+all: jsh
+
+jsh: commande.o main.o
+	$(CC) $(CFLAGS) -o jsh commande.o main.o -lreadline -lhistory
+
+commande.o:
+	$(CC) $(CFLAGS) -c commande.c
+
+main.o:
+	$(CC) $(CFLAGS) -c main.c
+
+run: jsh
+	./jsh || true
+
 distclean:
-	rm $(TARGET)
+	rm -f *.o jsh
