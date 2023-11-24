@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <string.h>
 #include "commande.h"
+#include "aux.h"
 
 char StockAncienChemin[1024];
 
@@ -16,14 +17,6 @@ int pwd(){
     }
     printf("%s\n",chemin);
     return 0;
-}
-
-int transformerStringEnInt(char* a){
-    int result = 0;
-    for(int i=0; i<strlen(a); i++){
-        result = result * 10 + (a[i]-'0');
-    }
-    return result;
 }
 
 int exitCommande(char* a){

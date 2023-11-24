@@ -5,6 +5,7 @@
 #include <string.h>
 #include <unistd.h>
 #include "commande.h"
+#include "aux.h"
 
 // On définit ici la valeur maximale de characteres du prompt
 # define MAX_CHAR 30
