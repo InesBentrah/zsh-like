@@ -84,13 +84,14 @@ int main() {
 
       if(args != NULL) {
         if(strcmp(args, "cd") == 0){
-          if(nbrArguments(ligneTmp, 2) == 1){
-            // res = cd (chemin_courant, strtok(NULL, " "));
-            // modifier la valeur de chemin_courant avec un appel a pwd
-            // stocker le resultat de cet appel dans une variable
-            printf("cd\n");
-          }else res = 1;
-
+            args = strtok(NULL, " ");
+            //args contient le prochain arguments
+            if (args != NULL){
+                res = cd(args);
+            }else{
+                res = cd("");
+            }
+    
         }else if(strcmp(args, "pwd") == 0){
           if(nbrArguments(ligneTmp, 1) == 1) res = pwd();
 

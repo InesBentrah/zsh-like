@@ -5,6 +5,8 @@
 #include <string.h>
 #include "commande.h"
 
+char StockAncienChemin[1024];
+
 int pwd(){
     char* chemin = malloc(1024*sizeof(char));
     assert(chemin);
@@ -34,4 +36,54 @@ int exitCommande(char* a){
         printf("Au revoir\n");
         exit(result);
     }
+}
+
+int cd(char* ref){
+    //pour stocker le chemin courant
+    char* cheminCourant = malloc(1024*sizeof(char));
+
+    assert(cheminCourant);
+
+    if(strcmp(ref,"")== 0){
+        if(getcwd(StockAncienChemin,1024) == NULL){
+            printf("erreur lors du getcwd de cd rien\n");
+            return -1;
+        }else{
+            if(chdir(getenv("HOME")) != 0){
+                printf("erreur lors du chdir de cd rien\n");
+                return -1;
+            }
+        }
+    
+    }else if(strcmp(ref,"-") == 0){
+        //faut stocker le dernier chemin ou on était et faire un chdir apres
+        if(getcwd(cheminCourant,1024) == NULL){
+            printf("erreur lors du getcwd de cd -\n");
+            return -1;
+            printf("erreur lors du chdir de cd ref\n");
+        }else{
+            if(chdir(StockAncienChemin) != 0){
+                printf("erreur lors du chdir de cd rien\n");
+                return -1;
+            }else{
+                strcpy(StockAncienChemin,cheminCourant);
+            }
+        }
+
+    }else{
+        if(getcwd(StockAncienChemin,1024) == NULL){
+            printf("erreur lors du getcwd de cd ref\n");
+            return -1;
+        }else{
+            if(chdir(ref) != 0){
+                printf("erreur lors du chdir de cd ref\n");
+                return -1;
+            }
+        }
+    }
+
+    free(cheminCourant);
+    return 0;
+
+    
 }
