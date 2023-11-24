@@ -16,7 +16,7 @@ main.o:
 	$(CC) $(CFLAGS) -c main.c
 
 run: jsh
-	./jsh || true
+	./jsh
 
 distclean:
 	rm -f *.o jsh

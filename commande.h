@@ -4,5 +4,6 @@
 
 int pwd();
 int exitCommande(char* a);
+int cd(char* ref);
 
 #endif
