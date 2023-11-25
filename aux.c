@@ -19,7 +19,7 @@ void adressePrompt(char *chemin) {
 
           // ajouter le crochet job devant le contenu de chemin_courant
           // faire attention a la taille de chemin courant quand le crochet sera ajouter
-          strcpy(chemin, "...");
+          strcpy(chemin, "[0]...");
           strcat(chemin, trimmed);
 
           free(trimmed);

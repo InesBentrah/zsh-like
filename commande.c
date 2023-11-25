@@ -15,7 +15,9 @@ int pwd(){
         fprintf(stderr, "Erreur sur getcwd\n");
         return 1;
     }
+    
     printf("%s\n",chemin);
+    free(chemin);
     return 0;
 }
 
@@ -39,25 +41,28 @@ int cd(char* ref){
 
     if(strcmp(ref,"")== 0){
         if(getcwd(StockAncienChemin,1024) == NULL){
+            free(cheminCourant);
             printf("erreur lors du getcwd de cd rien\n");
-            return -1;
+            return 1;
         }else{
             if(chdir(getenv("HOME")) != 0){
+                free(cheminCourant);
                 printf("erreur lors du chdir de cd rien\n");
-                return -1;
+                return 1;
             }
         }
     
     }else if(strcmp(ref,"-") == 0){
         //faut stocker le dernier chemin ou on était et faire un chdir apres
         if(getcwd(cheminCourant,1024) == NULL){
+            free(cheminCourant);
             printf("erreur lors du getcwd de cd -\n");
-            return -1;
-            printf("erreur lors du chdir de cd ref\n");
+            return 1;
         }else{
             if(chdir(StockAncienChemin) != 0){
+                free(cheminCourant);
                 printf("erreur lors du chdir de cd rien\n");
-                return -1;
+                return 1;
             }else{
                 strcpy(StockAncienChemin,cheminCourant);
             }
@@ -65,12 +70,14 @@ int cd(char* ref){
 
     }else{
         if(getcwd(StockAncienChemin,1024) == NULL){
+            free(cheminCourant);
             printf("erreur lors du getcwd de cd ref\n");
-            return -1;
+            return 1;
         }else{
             if(chdir(ref) != 0){
+                free(cheminCourant);
                 printf("erreur lors du chdir de cd ref\n");
-                return -1;
+                return 1;
             }
         }
     }

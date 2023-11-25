@@ -4,6 +4,7 @@
 #include <readline/history.h>
 #include <string.h>
 #include <unistd.h>
+#include <stdbool.h>
 #include "commande.h"
 #include "aux.h"
 
@@ -14,17 +15,19 @@ char *ligne = NULL;
 // On stockera la valeur qui sera renvoyer quand on appelera la valeur '?'
 int res = 0; 
 // On crée une varible chaine de caractères afin de déterminer l'argument du exit
-char *end;
+char end[2];
 
 int main() {
-    printf("Bienvenue sur jsh \n");
-    rl_outstream = stderr;
+  printf("Bienvenue sur jsh \n");
+  rl_outstream = stderr;
 
-    chemin_courant = (char *) malloc(MAX_CHAR * sizeof(char));
-    adressePrompt(chemin_courant);
+  // On ajoute +15 car sinon on tombe dans un cas de invalid write dû à la taille donnée au malloc
+  chemin_courant = (char *) malloc((MAX_CHAR + 15) * sizeof(char));
+  adressePrompt(chemin_courant);
 
-    // Début de la boucle affectuant lecture et écriture du prompt
-    while((ligne = readline(chemin_courant)) != NULL){
+  // Début de la boucle affectuant lecture et écriture du prompt
+  while(true){
+    if((ligne = readline(chemin_courant)) != NULL){
       // Afin de retrouver la ligne de commande dans l'historique sans aucun problème ni modification, on en fait un strdup
       char *ligneTmp = strdup(ligne);
       char *args = strtok(ligne, " ");
@@ -34,7 +37,7 @@ int main() {
           if((args = strtok(NULL, " ")) == NULL){
             // il n'y a pas d'arguments donc retour à la racine
             res = cd("");
-            // modifier la valeur de chemin_courant avec un appel à adressePrompt()
+            // modifie la valeur de chemin_courant avec un appel à adressePrompt()
             adressePrompt(chemin_courant);
 
           }else if(nbrArguments(ligneTmp, 2) == 0){
@@ -42,7 +45,6 @@ int main() {
             adressePrompt(chemin_courant);
 
           }
-
         }else if(strcmp(args, "pwd") == 0){
           if(nbrArguments(ligneTmp, 1) == 0) res = pwd();
 
@@ -52,17 +54,14 @@ int main() {
         }else if(strcmp(args, "exit") == 0){
           if((args = strtok(NULL, " ")) == NULL ||args[0] == '\0'){  
             // On convertit la valeur de res en chaine de caractères
-            char *tmp = (char *) malloc(2 * sizeof(char));
-            snprintf(tmp, 2, "%d", res);
-            end = tmp;
+            snprintf(end, 2, "%d", res);
             break;
 
           } else if(nbrArguments(ligneTmp, 2) == 0){
-            end = args;
+            strcpy(end, args);
             break;
 
           }
-
         }else{
             // voir pour les fonctions externes simples (?)
             printf("inconnu\n");
@@ -72,9 +71,14 @@ int main() {
       add_history(ligneTmp);
       free(ligne);
       free(ligneTmp);
+    }else{
+      // La combinaison CTRL+D a été appuyée
+      snprintf(end, 2, "%d", 0);
+      break;
     }
+  }
 
-    free(chemin_courant);
-    exitCommande(end);
-    return 0;
+  free(chemin_courant);
+  exitCommande(end);
+  return 0;
 }
