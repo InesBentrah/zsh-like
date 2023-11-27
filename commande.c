@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <unistd.h>
 #include <string.h>
+#include <sys/wait.h>
 #include "commande.h"
 #include "aux.h"
 

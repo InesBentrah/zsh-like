@@ -62,10 +62,24 @@ int main() {
             break;
 
           }
-        }else{
-            // voir pour les fonctions externes simples (?)
-            printf("inconnu\n");
 
+        } else {
+            // Split the user input into a command and arguments
+            char *cmd = strtok(ligne, " ");
+            
+            // Create an args array
+            char *args[10];  // Assume that the user will not enter more than 10 arguments
+            args[0] = cmd;
+            int i = 1;
+            char *arg;
+            while ((arg = strtok(NULL, " ")) != NULL) {
+                args[i] = arg;
+                i++;
+            }
+            args[i] = NULL;  // The args array must be NULL-terminated
+
+            // Execute the external command
+            commande_externe(cmd, args);
         }
       }
       add_history(ligneTmp);
