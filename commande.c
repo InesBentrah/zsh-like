@@ -90,6 +90,7 @@ int cd(char* ref){
 }
 
 int commande_externe(char *lignetmp) {
+    int res=0;
     // Divisez la commande en jetons
     char *cmd = strtok(lignetmp, " ");
     char *args[1024];
@@ -111,7 +112,8 @@ int commande_externe(char *lignetmp) {
 
     if (pid == 0) {
         // Ceci est le processus enfant
-        if (execvp(keyword, args) < 0) {
+        res=execvp(keyword, args) ;
+        if (res< 0) {
             // Échec de execvp
             fprintf(stderr, "commande inconnue\n");
             exit(1);
@@ -120,5 +122,5 @@ int commande_externe(char *lignetmp) {
         // Ceci est le processus parent
         wait(NULL);
     }
-    return 0;
+    return res;
 }
