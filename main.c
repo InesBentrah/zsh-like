@@ -64,7 +64,7 @@ int main() {
           }
 
         } else {
-            commande_externe(ligneTmp);
+            res = commande_externe(ligneTmp);
         }
       }
       add_history(ligneTmp);

@@ -89,7 +89,7 @@ int cd(char* ref){
     
 }
 
-void commande_externe(char *lignetmp) {
+int commande_externe(char *lignetmp) {
     // Divisez la commande en jetons
     char *cmd = strtok(lignetmp, " ");
     char *args[1024];
@@ -106,7 +106,7 @@ void commande_externe(char *lignetmp) {
     if (pid < 0) {
         // Échec du fork
         fprintf(stderr, "Échec du fork\n");
-        return;
+        return 1;
     }
 
     if (pid == 0) {
@@ -120,4 +120,5 @@ void commande_externe(char *lignetmp) {
         // Ceci est le processus parent
         wait(NULL);
     }
+    return 0;
 }
