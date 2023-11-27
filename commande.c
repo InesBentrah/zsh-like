@@ -88,3 +88,36 @@ int cd(char* ref){
 
     
 }
+
+void commande_externe(char *lignetmp) {
+    // Divisez la commande en jetons
+    char *cmd = strtok(lignetmp, " ");
+    char *args[1024];
+    int i = 0;
+    while (cmd != NULL) {
+        args[i++] = cmd;
+        cmd = strtok(NULL, " ");
+    }
+    args[i] = NULL;
+    char *keyword = args[0];
+
+    pid_t pid = fork();
+
+    if (pid < 0) {
+        // Échec du fork
+        fprintf(stderr, "Échec du fork\n");
+        return;
+    }
+
+    if (pid == 0) {
+        // Ceci est le processus enfant
+        if (execvp(keyword, args) < 0) {
+            // Échec de execvp
+            fprintf(stderr, "commande inconnue\n");
+            exit(1);
+        }
+    } else {
+        // Ceci est le processus parent
+        wait(NULL);
+    }
+}

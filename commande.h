@@ -5,6 +5,7 @@
 int pwd();
 int exitCommande(char* a);
 int cd(char* ref);
-void commande_externe(char *cmd, char **args);
+void commande_externe(char *lignetmp);
+
 
 #endif
