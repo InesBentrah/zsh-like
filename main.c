@@ -1,8 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <readline/readline.h>
 #include <readline/history.h>
-#include <string.h>
 #include <unistd.h>
 #include <stdbool.h>
 #include "commande.h"
@@ -15,7 +15,7 @@ char *ligne = NULL;
 // On stockera la valeur qui sera renvoyer quand on appelera la valeur '?'
 int res = 0; 
 // On crée une varible chaine de caractères afin de déterminer l'argument du exit
-char end[2];
+char end[100];
 
 int main() {
   printf("Bienvenue sur jsh \n");
@@ -50,31 +50,36 @@ int main() {
 
         }else if(strcmp(args, "?") == 0){
           if(nbrArguments(ligneTmp, 1) == 0) printf("%d\n", res);
-
+          res = 0; // ***
         }else if(strcmp(args, "exit") == 0){
-          if((args = strtok(NULL, " ")) == NULL ||args[0] == '\0'){  
+          if((args = strtok(NULL, " ")) == NULL || args[0] == '\0'){  
             // On convertit la valeur de res en chaine de caractères
-            snprintf(end, 2, "%d", res);
+            snprintf(end, 100, "%d", res);
             break;
 
           } else if(nbrArguments(ligneTmp, 2) == 0){
-            strcpy(end, args);
+            strncpy(end, args, sizeof(end) - 1);
+            end[sizeof(end) - 1] = '\0';
+
             break;
 
           }
 
         } else {
             res = commande_externe(ligneTmp);
+
         }
       }
       add_history(ligneTmp);
-      free(ligne);
       free(ligneTmp);
+
     }else{
       // La combinaison CTRL+D a été appuyée
-      snprintf(end, 2, "%d", 0);
+      sprintf(end, "%d", res);
       break;
     }
+
+    free(ligne);
   }
 
   free(chemin_courant);

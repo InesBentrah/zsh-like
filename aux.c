@@ -15,14 +15,12 @@ void adressePrompt(char *chemin) {
           // découpage de la chaine de charactères pour faire apparaître moins de 30 caractères
           // - 8 pour avoir 22 charactères dans la nouvelle chaine mais garder de la place pour '$', les '...'
           // et l'apparations des crochets avec le nombre de jobs
-          char *trimmed = strdup(buf + len - (MAX_CHAR - 8));
+          char *trimmed = buf + len - (MAX_CHAR - 8);
 
           // ajouter le crochet job devant le contenu de chemin_courant
           // faire attention a la taille de chemin courant quand le crochet sera ajouter
           strcpy(chemin, "[0]...");
           strcat(chemin, trimmed);
-
-          free(trimmed);
 
       }else{
           strcpy(chemin, buf);
