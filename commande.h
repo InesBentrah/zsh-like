@@ -1,6 +1,14 @@
 #ifndef COMMANDE_H
 #define COMMANDE_H
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <assert.h>
+#include <unistd.h>
+#include <string.h>
+#include <sys/wait.h>
+#include "aux.h"
+
 
 int pwd();
 int exitCommande(char* a);

@@ -1,7 +1,3 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
 #include "aux.h"
 
 // Fonction qui renvoie le nouveau contenu de chemin_courant modifié afin de respecter MAX_CHAR

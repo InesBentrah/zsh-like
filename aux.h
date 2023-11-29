@@ -1,6 +1,11 @@
 #ifndef AUX_H
 #define AUX_H
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
 // On définit ici la valeur maximale de charactères du prompt
 # define MAX_CHAR 30
 

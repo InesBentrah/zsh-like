@@ -18,5 +18,5 @@ main.o:
 run: jsh
 	./jsh
 
-distclean:
+clean:
 	rm -f *.o jsh
