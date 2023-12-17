@@ -86,7 +86,8 @@ int cd(char* ref){
     return 0;
 }
 
-int commande_externe(char *lignetmp) {
+int commande_externe(char *lignetmp, listeJobs *lJobs) {
+    int arrierePlan = 0;
     // Divisez la commande en jetons
     char *cmd = strtok(lignetmp, " ");
     char *args[1024];
@@ -96,6 +97,11 @@ int commande_externe(char *lignetmp) {
         cmd = strtok(NULL, " ");
     }
     args[i] = NULL;
+    // Vérifiez si la commande doit s'exécuter en arrière-plan
+    if (strcmp(args[i - 1], "&") == 0) {
+        arrierePlan = 1;
+        args[i - 1] = NULL;
+    }
     char *keyword = args[0];
 
     pid_t pid = fork();
@@ -114,13 +120,21 @@ int commande_externe(char *lignetmp) {
             exit(1);
         }
     } else {
-        int enfant;
-        wait(&enfant);
-        //On recupere la valeur de sortie du processus enfant s'il s'est finit correctement
-        if (WIFEXITED(enfant)) return WEXITSTATUS(enfant);
+        if(arrierePlan == 0){  // Si le processus doit s'exécuter en arrière-plan, on ne l'ajoute pas à la liste des jobs
+            int enfant;
+            wait(&enfant);
+            //On recupere la valeur de sortie du processus enfant s'il s'est finit correctement
+            if (WIFEXITED(enfant)) return WEXITSTATUS(enfant);
+            else {
+                printf("erreur de fermeture du processus enfant.\n");
+                return 1;
+            }
+        }
         else {
-            printf("erreur de fermeture du processus enfant.\n");
-            return 1;
+            // On ajoute le processus à la liste des jobs
+            Job *job = creationJob(pid, lignetmp);//au lieu de args[0] on met lignetmp
+            ajoutJobs(lJobs, job);
+            return 1;//pourquoi dans cette fonction on renvoie 1 et pas 0 ?
         }
     }
     return 1;

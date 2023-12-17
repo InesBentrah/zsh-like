@@ -14,7 +14,7 @@
 int pwd();
 int exitCommande(char* a);
 int cd(char* ref);
-int commande_externe(char *lignetmp);
+int commande_externe(char *lignetmp, listeJobs *lJobs);
 int afficheJobs(listeJobs *lJobs, char *option, char *jobs);
 int killC(listeJobs *lJobs, int sig, char *id);
 
