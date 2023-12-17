@@ -1,0 +1,126 @@
+#include "auxJobs.h"
+
+// Fonction permettant de créer un job
+Job *creationJob(int nb, char *cmd){
+  Job *job = malloc(sizeof(Job));
+
+  if(job == NULL){
+    printf("Erreur lors de la creation du job !\n");
+    return NULL;
+  }
+
+  job -> id = nb;
+
+  if((job -> gidProc = getpgrp()) == -1){
+    printf("Erreur lors de la creation du job !\n");
+    free(job);
+    return NULL;
+  }
+
+  job -> etatJob = Running;
+  strcpy(job -> cmds, cmd);
+
+  if((strcmp(job -> cmds, cmd)) != 0){
+    printf("Erreur lors de la creation du job !\n");
+    free(job);
+    return NULL;
+  }
+
+  return job;
+}
+
+// Creation de la liste stockant touts les jobs existants
+listeJobs *creationListe(){
+  listeJobs *lJobs = malloc(sizeof(listeJobs));
+
+  if(lJobs == NULL){
+    printf("Erreur lors de la création de la liste de Jobs !\n");
+    return NULL;
+  }
+
+  lJobs -> nbrJobs = 0;
+  // On fixe une limite de 512 jobs
+  for(int i = 0; i < 512; ++i){
+      lJobs -> liste[i] = NULL;
+  }
+
+  return lJobs;
+}
+
+// Cette fonction permet d'ajouter un job à la liste de jobs existant
+listeJobs *ajoutJobs(listeJobs *lJobs, Job *job){
+  if(lJobs == NULL){
+    printf("La liste de Jobs est NULL !\n");
+    return NULL;
+  }
+
+  if(lJobs -> nbrJobs < 512){
+    lJobs -> nbrJobs++;
+    lJobs -> liste[lJobs -> nbrJobs] = job;
+  }else{
+    printf("Limite de jobs atteinte !\n");
+    free(job);
+  }
+
+  return lJobs;
+}
+
+// On retourne le nombre de jobs actuel
+int getNbrJobs(listeJobs *lJobs){
+  return (lJobs -> nbrJobs);
+}
+
+void updateEtatJobs(Job *job, int sig){
+  switch(sig){
+    case SIGSTOP:
+      job -> etatJob = Stopped;
+      break;
+    case SIGKILL:
+      job -> etatJob = Killed;
+      break;
+    case 0:
+      job -> etatJob = Done;
+      break;
+    case -1:
+      job -> etatJob = Detached;
+      break;
+    default:
+      job -> etatJob = Running;
+      break;
+  }
+}
+
+char *etatToChar(enum etat etat){
+  switch(etat){
+    case Stopped:
+      return "Stopped";
+    case Killed:
+      return "Killed";
+    case Done:
+      return "Done";
+    case Detached:
+      return "Detached";
+    case Running:
+      return "Running";
+    default:
+      return NULL;
+  }
+}
+
+void viderListe(listeJobs *lJobs){
+  for(int i = 0; i < lJobs -> nbrJobs; ++i)
+    free(lJobs -> liste[i]);
+
+  free(lJobs);
+}
+
+void affichageJob(Job *job, int x){
+  if(x == 0){
+    // Affichage simple de touts les jobs
+    printf("[%i] %i %s %s\n", job -> id, job -> gidProc, etatToChar(job -> etatJob), job -> cmds);
+
+  }else{
+    // Affichage de toute l'arborescence de touts les jobs
+    printf("Option -t pas encore dispo\n");
+  }
+}

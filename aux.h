@@ -9,8 +9,9 @@
 // On définit ici la valeur maximale de charactères du prompt
 # define MAX_CHAR 30
 
-void adressePrompt(char *chemin);
+void adressePrompt(char *chemin, int jobs);
 int nbrArguments(char *test, int res);
 int transformerStringEnInt(char* a);
+int forcerExit();
 
 #endif

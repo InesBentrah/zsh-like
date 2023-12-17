@@ -125,3 +125,85 @@ int commande_externe(char *lignetmp) {
     }
     return 1;
 }
+
+//vois si creer deux fonction distinctes pour jobs actifs, processus et jobs perso
+int afficheJobs(listeJobs *lJobs, char *option, char *jobs){
+    if(lJobs == NULL){
+        printf("Impossible d'accèder aux jobs crée par jsh !\n");
+        return 1;
+    }
+
+    if(jobs != NULL){
+        // On récupère l'identifiant du job passé en argument
+        int id = atoi(jobs + 1);
+
+        // On vérifie que cet identifiant est valide
+        if((lJobs -> nbrJobs) < id || (lJobs -> nbrJobs) < 0 || id < 1){
+            printf("L'identifiant de job donné est incorrect!\n");
+            return 1;
+        }
+
+        affichageJob(lJobs -> liste[id], 0);
+
+    // si option ='-t', alors continue si option = NULL continue sur les autres conditions
+    }else if(strcmp(option, "-t") == 0){
+        // On lance une boucle qui nous affichera tout les jobs
+        for(int i = 0; i < lJobs -> nbrJobs + 1; ++i){
+            affichageJob(lJobs -> liste[i], 1);
+        }
+
+    }else if(option == NULL){
+        //
+        for(int i = 0; i < lJobs -> nbrJobs + 1; ++i){
+            affichageJob(lJobs -> liste[i], 0);
+        }
+
+    }else{
+        // si aucun des deux alors ERREUR OPTION INVALIDE
+        printf("L'option passé en argument est incorrect !\n");
+        return 1;
+    }
+    return 0;
+}
+
+int killC(listeJobs *lJobs, int sig, char *id){
+    // si id = NULL -> erreur
+    if(id == NULL) {
+        printf("Numéro de jobs / processus incorrect !\n");
+        return 1;
+    }
+
+    if(sig > 31 || sig < -1){
+        printf("Le signal a envoyé n'existe pas !\n");
+        return 1;
+    }
+
+    int sigBis = (sig == -1) ? SIGTERM : sig;
+
+    // sinon if id[0] == % alors c'est un job sinon c'est un processus
+    if(id[0] == '%'){
+        int NbrId = atoi(id + 1);
+
+        // Le numero de job donné est incorrect
+        if((lJobs -> nbrJobs) < NbrId || (lJobs -> nbrJobs) < 0){
+            printf("L'identifiant de job donné est incorrect!\n");
+            return 1;
+        }
+
+        if(kill(-(lJobs -> liste[NbrId] -> gidProc), sigBis) == -1){
+            printf("L'appel à kill a échoué !\n");
+            return 1;
+        }
+        updateEtatJobs(lJobs->liste[NbrId], sigBis);
+
+    } else {
+        // On est dans le cas où l'identifiant passé en argument est le pid d'un processus
+        int idProcessus = atoi(id);
+        if(kill(idProcessus, sigBis) == -1){
+            printf("L'appel à kill a échoué !\n");
+            return 1;
+        }
+    }
+
+    return 0;
+}

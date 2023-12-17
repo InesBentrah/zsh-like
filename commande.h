@@ -8,12 +8,14 @@
 #include <string.h>
 #include <sys/wait.h>
 #include "aux.h"
+#include "auxJobs.h"
 
 
 int pwd();
 int exitCommande(char* a);
 int cd(char* ref);
 int commande_externe(char *lignetmp);
-
+int afficheJobs(listeJobs *lJobs, char *option, char *jobs);
+int killC(listeJobs *lJobs, int sig, char *id);
 
 #endif
