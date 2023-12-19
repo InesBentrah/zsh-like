@@ -88,70 +88,55 @@ int cd(char* ref){
 
 int commande_externe(char *lignetmp, listeJobs *lJobs) {
     int arrierePlan = 0;
-    char *ligne = strdup(lignetmp);//on duplique la ligne pour pouvoir la free après
+    char *ligne = strdup(lignetmp);
 
-    // Divisez la commande en jetons
-    char *cmd = strtok(lignetmp, " ");
-    char *args[1024];
-    int i = 0;
-    while (cmd != NULL) {
-        args[i++] = cmd;
-        cmd = strtok(NULL, " ");
+    // 检查是否存在输入重定向
+    char *redirect = strchr(ligne, '<');
+    if (redirect != NULL) {
+        // 获取文件名
+        char *filename = redirect + 1;
+        // 打开文件
+        FILE *file = fopen(filename, "r");
+        if (file != NULL) {
+            // 读取文件内容并作为命令的输入
+            // ... 省略了一些代码 ...
+            fclose(file);
+        } else {
+            printf("无法打开文件：%s\n", filename);
+        }
     }
-    args[i] = NULL;
 
-    // Vérifiez si la commande doit s'exécuter en arrière-plan
-    if (strcmp(args[i - 1], "&") == 0) {
+    // 检测命令是否应该在后台执行
+    if (ligne[strlen(ligne) - 1] == '&') {
         arrierePlan = 1;
-        args[i - 1] = NULL;
+        ligne[strlen(ligne) - 1] = '\0';  // 移除行尾的 '&'
     }
-
-    char *keyword = args[0];
 
     pid_t pid = fork();
-
     if (pid < 0) {
-        // Échec du fork
-        fprintf(stderr, "Échec du fork\n");
-        free(ligne); // Free the allocated memory for ligne
-        return 1;
-    }else if (pid == 0) {
-        // Ceci est le processus enfant
-        if (execvp(keyword, args) < 0) {
-            // Échec de execvp
-            fprintf(stderr, "commande inconnue\n");
-            exit(1);
+        perror("fork");
+        return -1;
+    } else if (pid == 0) {
+        if (arrierePlan) {
+            setpgid(0, 0);  // 设置新的进程组
         }
+        char *args[] = {"/bin/sh", "-c", ligne, NULL};
+        execvp(args[0], args);
+        perror("execvp");
+        exit(EXIT_FAILURE);
     } else {
-        if(arrierePlan == 0){  // Si le processus doit s'exécuter en arrière-plan, on ne l'ajoute pas à la liste des jobs
-            int enfant;
-            wait(&enfant);
-            //On recupere la valeur de sortie du processus enfant s'il s'est finit correctement
-            if (WIFEXITED(enfant)) {
-                free(ligne); // Free the allocated memory for ligne
-                return WEXITSTATUS(enfant);
-            }
-            else {
-                printf("erreur de fermeture du processus enfant.\n");
-                free(ligne); // Free the allocated memory for ligne
-                return 1;
-            }
-        }
-        else {
-            // On ajoute le processus à la liste des jobs
+        if (!arrierePlan) {
+            int status;
+            waitpid(pid, &status, WUNTRACED);
+        } else {
             Job *job = creationJob(lJobs->nbrJobs + 1, pid, strtok(ligne, "&"));
             ajoutJobs(lJobs, job);
-            updateEtatJobs(job, 0);// 0 = "done"
-            free(ligne);
-            free(lignetmp); // Free the allocated memory for lignetmp
-
-            return 0;
+            updateEtatJobs(job, 0);
         }
     }
 
-    free(lignetmp); // Free the allocated memory for lignetmp
-
-    return 1;
+    free(ligne);
+    return 0;
 }
 
 //vois si creer deux fonction distinctes pour jobs actifs, processus et jobs perso

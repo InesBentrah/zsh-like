@@ -33,7 +33,7 @@ int main() {
 
   // Définition du traitement du signal SIGCHLD
   struct sigaction sa;
-  memset(&sa, 0, sizeof(sa));  // 使用memset初始化结构体
+  memset(&sa, 0, sizeof(sa));  // Utilisez memset pour initialiser la structure
   sa.sa_handler = sigchld_handler;
   sigemptyset(&sa.sa_mask);
   sa.sa_flags = SA_RESTART;
