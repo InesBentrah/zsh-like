@@ -12,7 +12,7 @@ Job *creationJob(int nb, int pid, char *cmd);
 listeJobs *creationListe();
 listeJobs *ajoutJobs(listeJobs *lJobs, Job *job);
 int getNbrJobs(listeJobs *lJobs);
-void updateEtatJobs(Job *job, int sig);
+void updateEtatJobs(listeJobs *lJobs, Job *job, int sig);
 char *etatToChar(enum etat etat);
 void viderListe(listeJobs *lJobs);
 void affichageJob(Job *job, int x);

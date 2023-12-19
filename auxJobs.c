@@ -13,6 +13,10 @@ Job *creationJob(int nb, int pid, char *cmd){
 
   job -> gidProc = pid;
 
+  job -> cptProc = 0;
+
+  memset(job -> tabProc, 0, sizeof(job -> tabProc));
+
   job -> etatJob = Running;
   strcpy(job -> cmds, cmd);
 
@@ -66,20 +70,41 @@ int getNbrJobs(listeJobs *lJobs){
   return (lJobs -> nbrJobs);
 }
 
+int ajoutProcJob(Job *job, pid_t proc) {
+  // On ajoute le processus à tabProc
+  job -> tabProc[job -> cptProc] = proc;
+  job -> cptProc++;
+
+  // On redefinit l'id de groupe proc du processus avec celui du job
+  if (setpgid(proc, job -> gidProc) == -1) {
+      perror("Erreur lors de la définition du groupe de processus du nouveau processus");
+      return 1;
+  }
+
+  return 0;
+}
+
 // Fonction qui permet de mettre a jour un job selon le signal correspondant
-void updateEtatJobs(Job *job, int sig){
+void updateEtatJobs(listeJobs *lJobs, Job *job, int sig){
   switch(sig){
     case SIGSTOP:
       job -> etatJob = Stopped;
       break;
     case SIGKILL:
       job -> etatJob = Killed;
+      lJobs -> surveilleJob--;
       break;
     case 0:
       job -> etatJob = Done;
+      lJobs -> surveilleJob--;
+      break;
+    case SIGTERM:
+      job -> etatJob = Done;
+      lJobs -> surveilleJob--;
       break;
     case -1:
       job -> etatJob = Detached;
+      lJobs -> surveilleJob--;
       break;
     default:
       job -> etatJob = Running;
@@ -88,7 +113,7 @@ void updateEtatJobs(Job *job, int sig){
 }
 
 // Cette fonction renvoie la chaine de characteres correspondant à l'état en paramètre
-char *etatToChar(enum etat etat){
+char *etatToChar(etat etat){
   switch(etat){
     case Stopped:
       return "Stopped";
