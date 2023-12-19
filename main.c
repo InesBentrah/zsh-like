@@ -33,12 +33,15 @@ int main() {
 
   // Définition du traitement du signal SIGCHLD
   struct sigaction sa;
+  memset(&sa, 0, sizeof(sa));  // 使用memset初始化结构体
   sa.sa_handler = sigchld_handler;
   sigemptyset(&sa.sa_mask);
+  sa.sa_flags = SA_RESTART;
   if (sigaction(SIGCHLD, &sa, NULL) == -1) {
       perror("sigaction");
       exit(EXIT_FAILURE);
   }
+
   
   // Début de la boucle affectuant lecture et écriture du prompt
   while(true){
