@@ -20,6 +20,7 @@ char end[100];
 // Cette variable correspondra à la liste de jobs
 listeJobs *lJobs;
 
+
 int main() {
   printf("Bienvenue sur jsh \n");
   rl_outstream = stderr;
@@ -128,6 +129,7 @@ int main() {
     free(ligne);
   }
 
+  free(ligne); 
   free(chemin_courant);
   viderListe(lJobs);
   exitCommande(end);

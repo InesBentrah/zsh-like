@@ -88,7 +88,7 @@ int cd(char* ref){
 
 int commande_externe(char *lignetmp, listeJobs *lJobs) {
     int arrierePlan = 0;
-    char *ligne = strdup(lignetmp);
+    char *ligne = strdup(lignetmp);//on duplique la ligne pour pouvoir la free après
 
     // Divisez la commande en jetons
     char *cmd = strtok(lignetmp, " ");
@@ -113,6 +113,7 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     if (pid < 0) {
         // Échec du fork
         fprintf(stderr, "Échec du fork\n");
+        free(ligne); // Free the allocated memory for ligne
         return 1;
     }else if (pid == 0) {
         // Ceci est le processus enfant
@@ -126,9 +127,13 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
             int enfant;
             wait(&enfant);
             //On recupere la valeur de sortie du processus enfant s'il s'est finit correctement
-            if (WIFEXITED(enfant)) return WEXITSTATUS(enfant);
+            if (WIFEXITED(enfant)) {
+                free(ligne); // Free the allocated memory for ligne
+                return WEXITSTATUS(enfant);
+            }
             else {
                 printf("erreur de fermeture du processus enfant.\n");
+                free(ligne); // Free the allocated memory for ligne
                 return 1;
             }
         }
@@ -138,10 +143,13 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
             ajoutJobs(lJobs, job);
             updateEtatJobs(job, 0);// 0 = "done"
             free(ligne);
+            free(lignetmp); // Free the allocated memory for lignetmp
 
             return 0;
         }
     }
+
+    free(lignetmp); // Free the allocated memory for lignetmp
 
     return 1;
 }
