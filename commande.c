@@ -1,7 +1,7 @@
 #include "commande.h"
 
 char StockAncienChemin[1024];
-
+extern listeJobs *lJobs;//extern pour pouvoir l'utiliser dans commande_externe
 // renvoie le chemin absolue
 int pwd(){
     char chemin[1025];
@@ -136,6 +136,7 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
             // On ajoute le processus à la liste des jobs
             Job *job = creationJob(lJobs->nbrJobs + 1, pid, strtok(ligne, "&"));
             ajoutJobs(lJobs, job);
+            updateEtatJobs(job, 0);// 0 = "done"
             free(ligne);
 
             return 0;
@@ -234,4 +235,19 @@ int killC(listeJobs *lJobs, int sig, char *id) {
     }
 
     return 0;
+}
+
+void sigchld_handler( int signo) {
+    int status;
+    pid_t child_pid;
+
+    while ((child_pid = waitpid(-1, &status, WNOHANG)) > 0) {
+        if (WIFEXITED(status) || WIFSIGNALED(status)) {
+            // Recherche et mise à jour de l'état du travail correspondant en fonction de child_pid
+            int job_id = getJob(lJobs, child_pid);
+            if (job_id != -1) {
+                updateEtatJobs(lJobs->liste[job_id], 0); // 0 = "done"
+            }
+        }
+    }
 }

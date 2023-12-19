@@ -8,7 +8,7 @@ enum etat{
 typedef struct Job Job;
 struct Job{
     int id;
-    int gidProc;
+    int gidProc;//pid du processus
     enum etat etatJob;
     char cmds[1025];
 };

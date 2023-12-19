@@ -1,3 +1,4 @@
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -5,6 +6,7 @@
 #include <readline/history.h>
 #include <unistd.h>
 #include <stdbool.h>
+#include <sys/wait.h>
 #include "commande.h"
 
 // Cette chaîne de charactères contiendra le répertoire courant
@@ -15,18 +17,28 @@ char *ligne = NULL;
 int res = 0; 
 // On crée une varible chaine de caractères afin de déterminer l'argument du exit
 char end[100];
+// Cette variable correspondra à la liste de jobs
+listeJobs *lJobs;
 
 int main() {
   printf("Bienvenue sur jsh \n");
   rl_outstream = stderr;
 
-  // Cette variable correspondra à la liste de jobs
-  listeJobs *lJobs = creationListe();
-
+ 
+  lJobs = creationListe();
   // On ajoute +30 car sinon on tombe dans un cas de invalid write dû à la taille donnée au malloc
   chemin_courant = (char *) malloc((MAX_CHAR + 30) * sizeof(char));
   adressePrompt(chemin_courant, getNbrJobs(lJobs));
 
+  // Définition du traitement du signal SIGCHLD
+  struct sigaction sa;
+  sa.sa_handler = sigchld_handler;
+  sigemptyset(&sa.sa_mask);
+  if (sigaction(SIGCHLD, &sa, NULL) == -1) {
+      perror("sigaction");
+      exit(EXIT_FAILURE);
+  }
+  
   // Début de la boucle affectuant lecture et écriture du prompt
   while(true){
 
