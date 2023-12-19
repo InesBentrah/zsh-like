@@ -62,8 +62,8 @@ int transformerStringEnInt(char* a){
 
 int forcerExit(){
   char res[4];
-
-  while(1){
+  int x;
+  do{
     printf("Des jobs sont en cours d'execution ou suspendus ! Voulez-vous réellement quittez jsh (oui/non) ? ");
     
     if (scanf("%3s", res) != 1) {
@@ -75,10 +75,8 @@ int forcerExit(){
     else if(strcmp(res, "non") == 0) return 1;
     else {
       printf("Réponse non valide !\n");
-      int x;
-      while ((x = getchar()) != '\n' && x != EOF);
     }
-  }
+  }while ((x = getchar()) != '\n' && x != EOF);
 
   return 1;
 }

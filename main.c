@@ -50,7 +50,7 @@ int main() {
       // Afin de retrouver la ligne de commande dans l'historique sans aucun problème ni modification, on en fait un strdup
       char *ligneTmp = strdup(ligne);
       char *args = strtok(ligne, " ");
-
+      
       if(args != NULL) {
         if(strcmp(args, "cd") == 0){
           if((args = strtok(NULL, " ")) == NULL){
@@ -70,7 +70,7 @@ int main() {
 
         }else if(strcmp(args, "exit") == 0){
           // On doit verifier si jobs == 0 sinon impossible
-          if((lJobs -> nbrJobs) != 0){
+           if((lJobs -> surveilleJob) != 0){
             res = forcerExit();
             if(res == 0){
               // l'utilisateur a demander à forcer la fermeture de jsh
@@ -102,9 +102,10 @@ int main() {
             if((args = strtok(NULL, " ")) != NULL){
 
               if(args[0] == '%') res = killC(lJobs, -1, args);
-              else{
-                char *args2 = strtok(NULL, " ");
-                res = killC(lJobs, atoi(args + 1), args2);
+              else if(args[0] == '-'){
+                res = killC(lJobs, atoi(args), strtok(NULL, " "));
+              }else{
+                res = killC(lJobs, -1, args);
               }
 
             }
@@ -113,7 +114,7 @@ int main() {
           // On creera un job
           char *tmp = strdup(ligneTmp);
           res = commande_externe(tmp, lJobs);
-          free(tmp);
+          //free(tmp);
 
         }
       }

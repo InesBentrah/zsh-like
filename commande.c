@@ -131,7 +131,7 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
         } else {
             Job *job = creationJob(lJobs->nbrJobs + 1, pid, strtok(ligne, "&"));
             ajoutJobs(lJobs, job);
-            updateEtatJobs(job, 0);
+            updateEtatJobs(lJobs, job, 0);
         }
     }
 
@@ -187,7 +187,7 @@ int killC(listeJobs *lJobs, int sig, char *id) {
     }
 
     if (sig > 31 || sig < -1) {
-        printf("Le signal a envoyé n'existe pas !\n");
+        printf("Le signal envoyé n'existe pas !\n");
         return 1;
     }
 
@@ -197,34 +197,43 @@ int killC(listeJobs *lJobs, int sig, char *id) {
     if (id[0] == '%') {
         int NbrId = atoi(id + 1);
 
-        // Le numero de job donné est incorrect
-        if (NbrId < 1 || NbrId > lJobs->nbrJobs) {
+        // Le numéro de job donné est incorrect
+        if (NbrId < 1 || NbrId > lJobs->nbrJobs || lJobs->liste[NbrId] == NULL) {
             printf("L'identifiant de job donné est incorrect!\n");
             return 1;
         }
 
-        pid_t gidProc = lJobs -> liste[NbrId] -> gidProc;
+        Job *job = lJobs->liste[NbrId];
 
-        // on envoie le signal au processus du job NbrId
-        if (kill(gidProc, sigBis) == -1) {
-            printf("L'appel à kill a échoué !\n");
-            return 1;
+        // On envoie le signal à tous les processus du job
+        for (int i = 0; i < 512; i++) {
+            if (job -> tabProc[i] != 0) {
+                if (kill(job -> tabProc[i], sigBis) == -1) {
+                    perror("L'appel à kill a échoué !");
+                    return 1;
+                }
+            } else {
+                break;
+            }
         }
 
-        // On met a jour l'etat du job
-        updateEtatJobs(lJobs->liste[NbrId], sigBis);
-
+        // On met à jour l'état du job
+        updateEtatJobs(lJobs, job, sigBis);
     } else {
         // On est dans le cas où l'identifiant passé en argument est le pid d'un processus
-        int idProcessus = atoi(id);
-        if(kill(idProcessus, sigBis) == -1){
-            printf("L'appel à kill a échoué !\n");
+        pid_t idProcessus = atoi(id);
+
+        // On envoie le signal au processus
+        if (kill(idProcessus, sigBis) == -1) {
+            perror("L'appel à kill a échoué !");
             return 1;
         }
 
-        // On met a jour l'etat du job (si le processus corrrspond à un job)
+        // On met à jour l'état du job (si le processus correspond à un job)
         int tmp = getJob(lJobs, idProcessus);
-        if(tmp != -1) updateEtatJobs(lJobs->liste[tmp], sigBis);
+        if (tmp != -1) {
+            updateEtatJobs(lJobs, lJobs -> liste[tmp], sigBis);
+        }
     }
 
     return 0;
@@ -239,7 +248,7 @@ void sigchld_handler( int signo) {
             // Recherche et mise à jour de l'état du travail correspondant en fonction de child_pid
             int job_id = getJob(lJobs, child_pid);
             if (job_id != -1) {
-                updateEtatJobs(lJobs->liste[job_id], 0); // 0 = "done"
+                updateEtatJobs(lJobs, lJobs->liste[job_id], 0); // 0 = "done"
             }
         }
     }
