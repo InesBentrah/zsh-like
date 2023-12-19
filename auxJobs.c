@@ -1,7 +1,7 @@
 #include "auxJobs.h"
 
 // Fonction permettant de créer un job
-Job *creationJob(int nb, char *cmd){
+Job *creationJob(int nb, int pid, char *cmd){
   Job *job = malloc(sizeof(Job));
 
   if(job == NULL){
@@ -11,11 +11,7 @@ Job *creationJob(int nb, char *cmd){
 
   job -> id = nb;
 
-  if((job -> gidProc = getpgrp()) == -1){
-    printf("Erreur lors de la creation du job !\n");
-    free(job);
-    return NULL;
-  }
+  job -> gidProc = pid;
 
   job -> etatJob = Running;
   strcpy(job -> cmds, cmd);
@@ -41,7 +37,7 @@ listeJobs *creationListe(){
   lJobs -> nbrJobs = 0;
   // On fixe une limite de 512 jobs
   for(int i = 0; i < 512; ++i){
-      lJobs -> liste[i] = NULL;
+    lJobs -> liste[i] = NULL;
   }
 
   return lJobs;
@@ -70,6 +66,7 @@ int getNbrJobs(listeJobs *lJobs){
   return (lJobs -> nbrJobs);
 }
 
+// Fonction qui permet de mettre a jour un job selon le signal correspondant
 void updateEtatJobs(Job *job, int sig){
   switch(sig){
     case SIGSTOP:
@@ -90,6 +87,7 @@ void updateEtatJobs(Job *job, int sig){
   }
 }
 
+// Cette fonction renvoie la chaine de characteres correspondant à l'état en paramètre
 char *etatToChar(enum etat etat){
   switch(etat){
     case Stopped:
@@ -107,8 +105,9 @@ char *etatToChar(enum etat etat){
   }
 }
 
+// Fonction qui permet de nettoyer la memoire alloué lors de la création des jobs et de la liste de jobs
 void viderListe(listeJobs *lJobs){
-  for(int i = 0; i < lJobs -> nbrJobs; ++i)
+  for(int i = 1; i < lJobs -> nbrJobs + 1; i++)
     free(lJobs -> liste[i]);
 
   free(lJobs);
@@ -123,4 +122,14 @@ void affichageJob(Job *job, int x){
     // Affichage de toute l'arborescence de touts les jobs
     printf("Option -t pas encore dispo\n");
   }
+}
+
+// Fonction qui renvoie l'id du job correspondant au numéro de processus
+int getJob(listeJobs *lJobs, int pid){
+  for(int i = 1; i < lJobs -> nbrJobs + 1; i++){
+    if(lJobs -> liste[i] -> gidProc == pid) return i;
+  } 
+
+  // On renvoie -1 si l'id de processus ne correspond a aucun job
+  return -1;
 }

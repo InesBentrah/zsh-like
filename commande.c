@@ -88,6 +88,8 @@ int cd(char* ref){
 
 int commande_externe(char *lignetmp, listeJobs *lJobs) {
     int arrierePlan = 0;
+    char *ligne = strdup(lignetmp);
+
     // Divisez la commande en jetons
     char *cmd = strtok(lignetmp, " ");
     char *args[1024];
@@ -97,11 +99,13 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
         cmd = strtok(NULL, " ");
     }
     args[i] = NULL;
+
     // Vérifiez si la commande doit s'exécuter en arrière-plan
     if (strcmp(args[i - 1], "&") == 0) {
         arrierePlan = 1;
         args[i - 1] = NULL;
     }
+
     char *keyword = args[0];
 
     pid_t pid = fork();
@@ -110,11 +114,9 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
         // Échec du fork
         fprintf(stderr, "Échec du fork\n");
         return 1;
-    }
-
-    if (pid == 0) {
+    }else if (pid == 0) {
         // Ceci est le processus enfant
-         if (execvp(keyword, args) < 0) {
+        if (execvp(keyword, args) < 0) {
             // Échec de execvp
             fprintf(stderr, "commande inconnue\n");
             exit(1);
@@ -132,11 +134,14 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
         }
         else {
             // On ajoute le processus à la liste des jobs
-            Job *job = creationJob(pid, lignetmp);//au lieu de args[0] on met lignetmp
+            Job *job = creationJob(lJobs->nbrJobs + 1, pid, strtok(ligne, "&"));
             ajoutJobs(lJobs, job);
-            return 1;//pourquoi dans cette fonction on renvoie 1 et pas 0 ?
+            free(ligne);
+
+            return 0;
         }
     }
+
     return 1;
 }
 
@@ -160,16 +165,15 @@ int afficheJobs(listeJobs *lJobs, char *option, char *jobs){
         affichageJob(lJobs -> liste[id], 0);
 
     // si option ='-t', alors continue si option = NULL continue sur les autres conditions
+    }else if(option == NULL){
+        for(int i = 1; i < lJobs -> nbrJobs + 1; ++i){
+            affichageJob(lJobs -> liste[i], 0);
+        }
+        
     }else if(strcmp(option, "-t") == 0){
         // On lance une boucle qui nous affichera tout les jobs
-        for(int i = 0; i < lJobs -> nbrJobs + 1; ++i){
+        for(int i = 1; i < lJobs -> nbrJobs + 1; ++i){
             affichageJob(lJobs -> liste[i], 1);
-        }
-
-    }else if(option == NULL){
-        //
-        for(int i = 0; i < lJobs -> nbrJobs + 1; ++i){
-            affichageJob(lJobs -> liste[i], 0);
         }
 
     }else{
@@ -177,17 +181,18 @@ int afficheJobs(listeJobs *lJobs, char *option, char *jobs){
         printf("L'option passé en argument est incorrect !\n");
         return 1;
     }
+    
     return 0;
 }
 
-int killC(listeJobs *lJobs, int sig, char *id){
+int killC(listeJobs *lJobs, int sig, char *id) {
     // si id = NULL -> erreur
-    if(id == NULL) {
+    if (id == NULL) {
         printf("Numéro de jobs / processus incorrect !\n");
         return 1;
     }
 
-    if(sig > 31 || sig < -1){
+    if (sig > 31 || sig < -1) {
         printf("Le signal a envoyé n'existe pas !\n");
         return 1;
     }
@@ -195,19 +200,24 @@ int killC(listeJobs *lJobs, int sig, char *id){
     int sigBis = (sig == -1) ? SIGTERM : sig;
 
     // sinon if id[0] == % alors c'est un job sinon c'est un processus
-    if(id[0] == '%'){
+    if (id[0] == '%') {
         int NbrId = atoi(id + 1);
 
         // Le numero de job donné est incorrect
-        if((lJobs -> nbrJobs) < NbrId || (lJobs -> nbrJobs) < 0){
+        if (NbrId < 1 || NbrId > lJobs->nbrJobs) {
             printf("L'identifiant de job donné est incorrect!\n");
             return 1;
         }
 
-        if(kill(-(lJobs -> liste[NbrId] -> gidProc), sigBis) == -1){
+        pid_t gidProc = lJobs -> liste[NbrId] -> gidProc;
+
+        // on envoie le signal au processus du job NbrId
+        if (kill(gidProc, sigBis) == -1) {
             printf("L'appel à kill a échoué !\n");
             return 1;
         }
+
+        // On met a jour l'etat du job
         updateEtatJobs(lJobs->liste[NbrId], sigBis);
 
     } else {
@@ -217,6 +227,10 @@ int killC(listeJobs *lJobs, int sig, char *id){
             printf("L'appel à kill a échoué !\n");
             return 1;
         }
+
+        // On met a jour l'etat du job (si le processus corrrspond à un job)
+        int tmp = getJob(lJobs, idProcessus);
+        if(tmp != -1) updateEtatJobs(lJobs->liste[tmp], sigBis);
     }
 
     return 0;

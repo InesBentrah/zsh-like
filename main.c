@@ -95,7 +95,9 @@ int main() {
 
         } else {
           // On creera un job
-            res = commande_externe(ligneTmp, lJobs);
+          char *tmp = strdup(ligneTmp);
+          res = commande_externe(tmp, lJobs);
+          free(tmp);
 
         }
       }
