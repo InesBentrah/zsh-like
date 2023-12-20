@@ -90,26 +90,26 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     int arrierePlan = 0;
     char *ligne = strdup(lignetmp);
 
-    // 检查是否存在输入重定向
+    // Vérifie s'il y a une redirection d'entrée
     char *redirect = strchr(ligne, '<');
     if (redirect != NULL) {
-        // 获取文件名
+        // Obtient le nom du fichier
         char *filename = redirect + 1;
-        // 打开文件
+        // Ouvre le fichier
         FILE *file = fopen(filename, "r");
         if (file != NULL) {
-            // 读取文件内容并作为命令的输入
-            // ... 省略了一些代码 ...
+            // Lit le contenu du fichier et l'utilise comme entrée de la commande
+            // ... Code omis ...
             fclose(file);
         } else {
-            printf("无法打开文件：%s\n", filename);
+            printf("Impossible d'ouvrir le fichier : %s\n", filename);
         }
     }
 
-    // 检测命令是否应该在后台执行
+    // Vérifie si la commande doit s'exécuter en arrière-plan
     if (ligne[strlen(ligne) - 1] == '&') {
         arrierePlan = 1;
-        ligne[strlen(ligne) - 1] = '\0';  // 移除行尾的 '&'
+        ligne[strlen(ligne) - 1] = '\0';  // Supprime le '&' à la fin de la ligne
     }
 
     pid_t pid = fork();
@@ -118,7 +118,7 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
         return -1;
     } else if (pid == 0) {
         if (arrierePlan) {
-            setpgid(0, 0);  // 设置新的进程组
+            setpgid(0, 0);  // Définit un nouveau groupe de processus
         }
         char *args[] = {"/bin/sh", "-c", ligne, NULL};
         execvp(args[0], args);
@@ -132,7 +132,7 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
             free(ligne);
             if (WIFEXITED(status)) return WEXITSTATUS(status);
             else {
-                printf("erreur de fermeture du processus enfant.\n");
+                printf("Erreur lors de la fermeture du processus enfant.\n");
                 return 1;
             }
         } else {
