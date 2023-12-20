@@ -31,7 +31,7 @@ void adressePrompt(char *chemin, int jobs) {
 
 
 // Calcul du nombre d'arguments afin de sortir un message d'erreur au besoin
-int nbrArguments(char *test, int res){
+int nbrArguments(char *test){
   int cpt = 0;
   char *pos = test;
 
@@ -45,10 +45,10 @@ int nbrArguments(char *test, int res){
     while (*pos == ' ') pos++;
   }
 
-  if(cpt == res) return 0;
+  if(cpt != 0) return cpt;
   else{
     printf("Le nombre d'arguments donnés est invalide !\n");
-    return 1;
+    return -1;
   }
 }
 

@@ -44,6 +44,8 @@ listeJobs *creationListe(){
     lJobs -> liste[i] = NULL;
   }
 
+  lJobs -> surveilleJob = 0;
+
   return lJobs;
 }
 

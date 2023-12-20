@@ -10,7 +10,7 @@
 # define MAX_CHAR 30
 
 void adressePrompt(char *chemin, int jobs);
-int nbrArguments(char *test, int res);
+int nbrArguments(char *test);
 int transformerStringEnInt(char* a);
 int forcerExit();
 

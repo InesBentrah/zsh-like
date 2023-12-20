@@ -57,15 +57,15 @@ int main() {
             // il n'y a pas d'arguments donc retour à la racine
             res = cd("");
 
-          }else if(nbrArguments(ligneTmp, 2) == 0){
+          }else if(nbrArguments(ligneTmp) == 2){
             res = cd(args);
 
           }
         }else if(strcmp(args, "pwd") == 0){
-          if(nbrArguments(ligneTmp, 1) == 0) res = pwd();
+          if(nbrArguments(ligneTmp) == 1) res = pwd();
 
         }else if(strcmp(args, "?") == 0){
-          if(nbrArguments(ligneTmp, 1) == 0) printf("%d\n", res);
+          if(nbrArguments(ligneTmp) == 1) printf("%d\n", res);
           res = 0; 
 
         }else if(strcmp(args, "exit") == 0){
@@ -82,7 +82,7 @@ int main() {
             snprintf(end, 100, "%d", res);
             break;
 
-          } else if(nbrArguments(ligneTmp, 2) == 0){
+          } else if(nbrArguments(ligneTmp) == 2){
             strncpy(end, args, sizeof(end) - 1);
             end[sizeof(end) - 1] = '\0';
 
@@ -114,7 +114,7 @@ int main() {
           // On creera un job
           char *tmp = strdup(ligneTmp);
           res = commande_externe(tmp, lJobs);
-          //free(tmp);
+          free(tmp);
 
         }
       }

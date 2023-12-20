@@ -123,11 +123,18 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
         char *args[] = {"/bin/sh", "-c", ligne, NULL};
         execvp(args[0], args);
         perror("execvp");
+        free(ligne);
         exit(EXIT_FAILURE);
     } else {
         if (!arrierePlan) {
             int status;
             waitpid(pid, &status, WUNTRACED);
+            free(ligne);
+            if (WIFEXITED(status)) return WEXITSTATUS(status);
+            else {
+                printf("erreur de fermeture du processus enfant.\n");
+                return 1;
+            }
         } else {
             Job *job = creationJob(lJobs->nbrJobs + 1, pid, strtok(ligne, "&"));
             ajoutJobs(lJobs, job);
