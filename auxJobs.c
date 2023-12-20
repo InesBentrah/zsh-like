@@ -58,6 +58,7 @@ listeJobs *ajoutJobs(listeJobs *lJobs, Job *job){
 
   if(lJobs -> nbrJobs < 512){
     lJobs -> nbrJobs++;
+    lJobs -> surveilleJob++;
     lJobs -> liste[lJobs -> nbrJobs] = job;
   }else{
     printf("Limite de jobs atteinte !\n");
@@ -65,11 +66,6 @@ listeJobs *ajoutJobs(listeJobs *lJobs, Job *job){
   }
 
   return lJobs;
-}
-
-// On retourne le nombre de jobs actuel
-int getNbrJobs(listeJobs *lJobs){
-  return (lJobs -> nbrJobs);
 }
 
 int ajoutProcJob(Job *job, pid_t proc) {
@@ -94,19 +90,22 @@ void updateEtatJobs(listeJobs *lJobs, Job *job, int sig){
       break;
     case SIGKILL:
       job -> etatJob = Killed;
-      lJobs -> surveilleJob--;
       break;
     case 0:
       job -> etatJob = Done;
-      lJobs -> surveilleJob--;
+       if (lJobs->surveilleJob > 0) {
+          lJobs->surveilleJob--;
+        }
       break;
     case SIGTERM:
       job -> etatJob = Done;
-      lJobs -> surveilleJob--;
+       if (lJobs->surveilleJob > 0) {
+          lJobs->surveilleJob--;
+        }
       break;
     case -1:
       job -> etatJob = Detached;
-      lJobs -> surveilleJob--;
+      //lJobs -> surveilleJob--;
       break;
     default:
       job -> etatJob = Running;
@@ -159,4 +158,38 @@ int getJob(listeJobs *lJobs, int pid){
 
   // On renvoie -1 si l'id de processus ne correspond a aucun job
   return -1;
+}
+
+int miseAJour(listeJobs *lJobs){
+  if(lJobs -> nbrJobs > 0){
+    for(int i = 1; i < lJobs -> nbrJobs + 1; i++){
+      if(lJobs -> liste[i] -> etatJob == Running){
+        int enfant;
+        pid_t res = waitpid(lJobs -> liste[i] -> gidProc, &enfant, WNOHANG);
+
+        if (res == -1){
+          perror("waitpid");
+          return 1;
+        } else if(res != 0){
+          if (WIFEXITED(enfant)){
+            updateEtatJobs(lJobs, lJobs -> liste[i], 0);
+            return 0;
+
+          }else if(WIFSIGNALED(enfant)){
+            updateEtatJobs(lJobs, lJobs -> liste[i], 9);
+            return 0;
+
+          }else if(WIFSTOPPED(enfant)){
+            updateEtatJobs(lJobs, lJobs -> liste[i], SIGSTOP);
+            return 0;
+          }
+        } else {
+          updateEtatJobs(lJobs, lJobs -> liste[i], SIGCONT);
+          return 0;
+
+        }
+      }
+    }
+  }
+  return 1;
 }

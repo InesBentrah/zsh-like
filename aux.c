@@ -81,5 +81,50 @@ int forcerExit(){
   return 1;
 }
 
+char **extract_red(char *ligne){
+    char **tab = malloc(200 * sizeof(char *));
+    int i = 0;
+    char *tmp = NULL;
+    if(ligne == NULL || tab == NULL){
+        printf("-> erreur");
+        free(tab);
+        return NULL;
+    }
 
+    char *tmpLigne = strdup(ligne);
+    if(tmpLigne == NULL){
+        printf("--> erreur");
+        free(tmpLigne);
+        return NULL;
+    }
 
+    char *recherche = strtok(tmpLigne, " ");
+    while(recherche != NULL){
+        if(strcmp(recherche, ">") == 0 || strcmp(recherche, ">>") == 0 || strcmp(recherche, "<") == 0 || strcmp(recherche, "2>") == 0 || strcmp(recherche, "2>|") == 0 || strcmp(recherche, "2>>") == 0 || strcmp(recherche, ">|") == 0 || strcmp(recherche, "|") == 0){
+            if(tmp != NULL){
+                tab[i++] = strdup(tmp);
+                free(tmp);
+                tmp = NULL;
+            }
+            tab[i++] = strdup(recherche);
+        }else{
+            if(tmp == NULL){
+                tmp = strdup(recherche);
+            }else{
+                tmp = realloc(tmp, strlen(tmp) + strlen(recherche) + 2);
+                strcat(tmp, " ");
+                strcat(tmp, recherche);
+            }
+        }
+
+        recherche = strtok(NULL, " ");
+    }
+
+    if(tmp != NULL){
+        tab[i++] = strdup(tmp);
+        free(tmp);
+    }
+    free(tmpLigne);
+    tab[i] = NULL;
+    return tab;
+}

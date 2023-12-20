@@ -13,5 +13,6 @@ void adressePrompt(char *chemin, int jobs);
 int nbrArguments(char *test);
 int transformerStringEnInt(char* a);
 int forcerExit();
+char **extract_red(char *ligne);
 
 #endif

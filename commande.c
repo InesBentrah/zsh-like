@@ -90,22 +90,6 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     int arrierePlan = 0;
     char *ligne = strdup(lignetmp);
 
-    // Vérifie s'il y a une redirection d'entrée
-    char *redirect = strchr(ligne, '<');
-    if (redirect != NULL) {
-        // Obtient le nom du fichier
-        char *filename = redirect + 1;
-        // Ouvre le fichier
-        FILE *file = fopen(filename, "r");
-        if (file != NULL) {
-            // Lit le contenu du fichier et l'utilise comme entrée de la commande
-            // ... Code omis ...
-            fclose(file);
-        } else {
-            printf("Impossible d'ouvrir le fichier : %s\n", filename);
-        }
-    }
-
     // Vérifie si la commande doit s'exécuter en arrière-plan
     if (ligne[strlen(ligne) - 1] == '&') {
         arrierePlan = 1;
@@ -115,17 +99,37 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     pid_t pid = fork();
     if (pid < 0) {
         perror("fork");
+        free(ligne);
         return -1;
     } else if (pid == 0) {
         if (arrierePlan) {
             setpgid(0, 0);  // Définit un nouveau groupe de processus
         }
-        char *args[] = {"/bin/sh", "-c", ligne, NULL};
+
+        // Divise la ligne en arguments
+        char *token;
+        char *args[512];  // Ajustez la taille selon vos besoins
+        int i = 0;
+
+        token = strtok(ligne, " ");
+        while (token != NULL) {
+            args[i++] = token;
+            token = strtok(NULL, " ");
+        }
+
+        args[i] = NULL;  // Marqueur de fin d'arguments
+
+        // Exécute la commande avec les redirections
         execvp(args[0], args);
+
+        // En cas d'échec de l'exécution
         perror("execvp");
         free(ligne);
         exit(EXIT_FAILURE);
     } else {
+        // Processus père
+
+        //afficheJobs(lJobs, NULL, NULL);
         if (!arrierePlan) {
             int status;
             waitpid(pid, &status, WUNTRACED);
@@ -136,9 +140,10 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
                 return 1;
             }
         } else {
-            Job *job = creationJob(lJobs->nbrJobs + 1, pid, strtok(ligne, "&"));
+            Job *job = creationJob(lJobs->nbrJobs + 1, pid, ligne);
+            affichageJob(job, 0);
             ajoutJobs(lJobs, job);
-            updateEtatJobs(lJobs, job, 0);
+            //updateEtatJobs(lJobs, job, 0);
         }
     }
 
@@ -153,6 +158,8 @@ int afficheJobs(listeJobs *lJobs, char *option, char *jobs){
         return 1;
     }
 
+    miseAJour(lJobs);
+
     if(jobs != NULL){
         // On récupère l'identifiant du job passé en argument
         int id = atoi(jobs + 1);
@@ -164,17 +171,20 @@ int afficheJobs(listeJobs *lJobs, char *option, char *jobs){
         }
 
         affichageJob(lJobs -> liste[id], 0);
+        if(lJobs -> liste[id] -> etatJob == Done) lJobs -> surveilleJob--;
 
     // si option ='-t', alors continue si option = NULL continue sur les autres conditions
     }else if(option == NULL){
         for(int i = 1; i < lJobs -> nbrJobs + 1; ++i){
             affichageJob(lJobs -> liste[i], 0);
+            if(lJobs -> liste[i] -> etatJob == Done) lJobs -> surveilleJob--;
         }
         
     }else if(strcmp(option, "-t") == 0){
         // On lance une boucle qui nous affichera tout les jobs
         for(int i = 1; i < lJobs -> nbrJobs + 1; ++i){
             affichageJob(lJobs -> liste[i], 1);
+            if(lJobs -> liste[i] -> etatJob == Done) lJobs -> surveilleJob--;
         }
 
     }else{
@@ -259,4 +269,57 @@ void sigchld_handler( int signo) {
             }
         }
     }
+}
+
+int redirection(char** tab, int taille, listeJobs *lJobs) {
+    int fd = STDOUT_FILENO;  // Initialisé à la sortie standard
+    int fd_temp;
+
+    for (int i = 1; i < taille; i += 2) {
+        if(tab[i] != NULL){
+            if(strcmp(tab[i],"<")==0){
+                fd_temp = open(tab[i+1], O_RDONLY);
+                dup2(fd_temp, 0);
+            } else if(strcmp(tab[i],">")==0){
+                fd_temp = open(tab[i+1], O_WRONLY | O_CREAT | O_EXCL, 0644);
+                dup2(fd_temp, 1);
+            } else if(strcmp(tab[i],">|")==0){
+                fd_temp = open(tab[i+1], O_WRONLY | O_CREAT | O_TRUNC, 0644);
+                dup2(fd_temp, 1);
+            } else if(strcmp(tab[i],">>")==0){
+                fd_temp = open(tab[i+1], O_WRONLY | O_CREAT | O_APPEND, 0644);
+                dup2(fd_temp, 1);
+            } else if(strcmp(tab[i],"2>")==0){
+                fd_temp = open(tab[i+1], O_WRONLY | O_CREAT | O_EXCL, 0644);
+                dup2(fd_temp, 2);
+            } else if(strcmp(tab[i],"2>|")==0){
+                fd_temp = open(tab[i+1], O_WRONLY | O_CREAT | O_TRUNC, 0644);
+                dup2(fd_temp, 2);
+            } else if(strcmp(tab[i],"2>>")==0){
+                fd_temp = open(tab[i+1], O_WRONLY | O_CREAT | O_APPEND, 0644);
+                dup2(fd_temp, 2);
+            } else {
+                printf("erreur de redirection: %s\n", tab[i]);
+                return 1;
+            }
+
+            if (fd_temp < 0) {
+                perror("open");
+                return 1;
+            }
+
+            if (fd != STDOUT_FILENO) {
+                // Fermer le descripteur de fichier précédent s'il n'était pas la sortie standard
+                close(fd);
+            }
+            fd = fd_temp;  // Utilisez le nouveau descripteur de fichier pour la prochaine commande
+        }
+    }
+
+    // Redirect output to the last file descriptor and execute the command
+    if (fd != STDOUT_FILENO) {
+        dup2(fd, STDOUT_FILENO);
+        close(fd);
+    }
+    return commande_externe(tab[0], lJobs);
 }

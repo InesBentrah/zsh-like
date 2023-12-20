@@ -29,7 +29,7 @@ int main() {
   lJobs = creationListe();
   // On ajoute +30 car sinon on tombe dans un cas de invalid write dû à la taille donnée au malloc
   chemin_courant = (char *) malloc((MAX_CHAR + 30) * sizeof(char));
-  adressePrompt(chemin_courant, getNbrJobs(lJobs));
+  adressePrompt(chemin_courant, lJobs -> nbrJobs);
 
   // Définition du traitement du signal SIGCHLD
   struct sigaction sa;
@@ -113,7 +113,12 @@ int main() {
         } else {
           // On creera un job
           char *tmp = strdup(ligneTmp);
-          res = commande_externe(tmp, lJobs);
+          char **tab = extract_red(tmp);
+
+          if(tab[1] == NULL) res = commande_externe(tmp, lJobs);
+          else res = redirection(tab, 200, lJobs);
+          for(int i = 0; tab[i] != NULL; i++) free(tab[i]);
+          free(tab);
           free(tmp);
 
         }
@@ -121,9 +126,11 @@ int main() {
       add_history(ligneTmp);
       free(ligneTmp);
 
+      miseAJour(lJobs);
       // On met à jour le prompt à ce moment afin de récuperer le nouveau nombre de jobs
-      adressePrompt(chemin_courant, getNbrJobs(lJobs));
+      adressePrompt(chemin_courant, lJobs -> surveilleJob);
 
+      //afficheJobs(lJobs, NULL, NULL);
     }else{
       // La combinaison CTRL+D a été appuyée
       sprintf(end, "%d", res);
