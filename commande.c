@@ -82,7 +82,7 @@ int cd(char* ref){
             }
         }
     }
-    //on free cheminCourant vu qu'on l'a malloc
+
     return 0;
 }
 
@@ -93,7 +93,8 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     // Vérifie si la commande doit s'exécuter en arrière-plan
     if (ligne[strlen(ligne) - 1] == '&') {
         arrierePlan = 1;
-        ligne[strlen(ligne) - 1] = '\0';  // Supprime le '&' à la fin de la ligne
+        // Supprime le '&' à la fin de la ligne
+        ligne[strlen(ligne) - 1] = '\0';
     }
 
     pid_t pid = fork();
@@ -102,9 +103,6 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
         free(ligne);
         return -1;
     } else if (pid == 0) {
-        if (arrierePlan) {
-            setpgid(0, 0);  // Définit un nouveau groupe de processus
-        }
 
         // Divise la ligne en arguments
         char *token;
@@ -118,7 +116,6 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
         }
 
         args[i] = NULL;  // Marqueur de fin d'arguments
-
         // Exécute la commande avec les redirections
         execvp(args[0], args);
 
@@ -128,8 +125,6 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
         exit(EXIT_FAILURE);
     } else {
         // Processus père
-
-        //afficheJobs(lJobs, NULL, NULL);
         if (!arrierePlan) {
             int status;
             waitpid(pid, &status, WUNTRACED);
@@ -143,7 +138,6 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
             Job *job = creationJob(lJobs->nbrJobs + 1, pid, ligne);
             affichageJob(job, 0);
             ajoutJobs(lJobs, job);
-            //updateEtatJobs(lJobs, job, 0);
         }
     }
 
@@ -158,8 +152,6 @@ int afficheJobs(listeJobs *lJobs, char *option, char *jobs){
         return 1;
     }
 
-    miseAJour(lJobs);
-
     if(jobs != NULL){
         // On récupère l'identifiant du job passé en argument
         int id = atoi(jobs + 1);
@@ -170,6 +162,7 @@ int afficheJobs(listeJobs *lJobs, char *option, char *jobs){
             return 1;
         }
 
+        // On affiche le job passé en argument
         affichageJob(lJobs -> liste[id], 0);
         if(lJobs -> liste[id] -> etatJob == Done) lJobs -> surveilleJob--;
 
@@ -220,18 +213,13 @@ int killC(listeJobs *lJobs, int sig, char *id) {
             return 1;
         }
 
-        Job *job = lJobs->liste[NbrId];
+        // On recupere le job en question
+        Job *job = lJobs -> liste[NbrId];
 
         // On envoie le signal à tous les processus du job
-        for (int i = 0; i < 512; i++) {
-            if (job -> tabProc[i] != 0) {
-                if (kill(job -> tabProc[i], sigBis) == -1) {
-                    perror("L'appel à kill a échoué !");
-                    return 1;
-                }
-            } else {
-                break;
-            }
+        if (kill(-(job -> gidProc), sigBis) == -1) {
+            perror("L'appel à kill a échoué !");
+            return 1;
         }
 
         // On met à jour l'état du job
@@ -272,54 +260,78 @@ void sigchld_handler( int signo) {
 }
 
 int redirection(char** tab, int taille, listeJobs *lJobs) {
-    int fd = STDOUT_FILENO;  // Initialisé à la sortie standard
-    int fd_temp;
+    int input_fd = STDIN_FILENO; // Descripteur d'entrée initialisé à l'entrée standard
 
     for (int i = 1; i < taille; i += 2) {
-        if(tab[i] != NULL){
-            if(strcmp(tab[i],"<")==0){
-                fd_temp = open(tab[i+1], O_RDONLY);
-                dup2(fd_temp, 0);
-            } else if(strcmp(tab[i],">")==0){
-                fd_temp = open(tab[i+1], O_WRONLY | O_CREAT | O_EXCL, 0644);
-                dup2(fd_temp, 1);
-            } else if(strcmp(tab[i],">|")==0){
-                fd_temp = open(tab[i+1], O_WRONLY | O_CREAT | O_TRUNC, 0644);
-                dup2(fd_temp, 1);
-            } else if(strcmp(tab[i],">>")==0){
-                fd_temp = open(tab[i+1], O_WRONLY | O_CREAT | O_APPEND, 0644);
-                dup2(fd_temp, 1);
-            } else if(strcmp(tab[i],"2>")==0){
-                fd_temp = open(tab[i+1], O_WRONLY | O_CREAT | O_EXCL, 0644);
-                dup2(fd_temp, 2);
-            } else if(strcmp(tab[i],"2>|")==0){
-                fd_temp = open(tab[i+1], O_WRONLY | O_CREAT | O_TRUNC, 0644);
-                dup2(fd_temp, 2);
-            } else if(strcmp(tab[i],"2>>")==0){
-                fd_temp = open(tab[i+1], O_WRONLY | O_CREAT | O_APPEND, 0644);
-                dup2(fd_temp, 2);
+        int pipe_fd[2];
+        pipe(pipe_fd);
+
+        pid_t pid = fork();
+
+        if (pid == -1) {
+            perror("fork");
+            return 1;
+        } else if (pid == 0) { // Processus fils
+            close(pipe_fd[0]); // Fermer l'extrémité de lecture du pipe
+
+            // Rediriger l'entrée standard si la redirection actuelle est une entrée
+            if (strcmp(tab[i], "<") == 0) {
+                int fd_temp = open(tab[i + 1], O_RDONLY);
+                if (fd_temp < 0) {
+                    perror("open");
+                    return 1;
+                }
+                dup2(fd_temp, STDIN_FILENO);
+                close(fd_temp);
             } else {
-                printf("erreur de redirection: %s\n", tab[i]);
-                return 1;
+                dup2(input_fd, STDIN_FILENO);
             }
 
-            if (fd_temp < 0) {
-                perror("open");
-                return 1;
+            // Rediriger la sortie standard si la redirection actuelle est une sortie
+            if (strcmp(tab[i], ">") == 0 || strcmp(tab[i], ">>") == 0 || strcmp(tab[i], ">|") == 0) {
+                int fd_temp = open(tab[i + 1], O_WRONLY | O_CREAT | (strcmp(tab[i], ">>") == 0 ? O_APPEND : O_TRUNC), 0644);
+                if (fd_temp < 0) {
+                    perror("open");
+                    return 1;
+                }
+                dup2(fd_temp, STDOUT_FILENO);
+                close(fd_temp);
             }
 
-            if (fd != STDOUT_FILENO) {
-                // Fermer le descripteur de fichier précédent s'il n'était pas la sortie standard
-                close(fd);
+            // Rediriger la sortie d'erreur standard si la redirection actuelle est une sortie d'erreur
+            if (strcmp(tab[i], "2>") == 0 || strcmp(tab[i], "2>>") == 0 || strcmp(tab[i], "2>|") == 0) {
+                int fd_temp = open(tab[i + 1], O_WRONLY | O_CREAT | (strcmp(tab[i], "2>>") == 0 ? O_APPEND : O_TRUNC), 0644);
+                if (fd_temp < 0) {
+                    perror("open");
+                    return 1;
+                }
+                dup2(fd_temp, STDERR_FILENO);
+                close(fd_temp);
             }
-            fd = fd_temp;  // Utilisez le nouveau descripteur de fichier pour la prochaine commande
+
+            close(pipe_fd[1]); // Fermer l'extrémité d'écriture du pipe dans le fils
+
+            // Exécuter la commande en utilisant la fonction commande_externe
+            return commande_externe(tab[0], lJobs);
+        } else { // Processus parent
+            close(pipe_fd[1]); // Fermer l'extrémité d'écriture du pipe dans le parent
+            input_fd = pipe_fd[0]; // Mettre à jour l'entrée pour le prochain processus
+
+            // Attendre que le processus fils se termine et récupérer son statut
+            int status;
+            waitpid(pid, &status, 0);
+
+            // Vérifier si le processus fils s'est terminé normalement
+            if (WIFEXITED(status)) {
+                // Récupérer la valeur de retour du processus fils
+                int exit_status = WEXITSTATUS(status);
+                return exit_status;
+            } else {
+                // Le processus fils ne s'est pas terminé normalement
+                return 1;
+            }
         }
     }
 
-    // Redirect output to the last file descriptor and execute the command
-    if (fd != STDOUT_FILENO) {
-        dup2(fd, STDOUT_FILENO);
-        close(fd);
-    }
-    return commande_externe(tab[0], lJobs);
+    return 0;
 }

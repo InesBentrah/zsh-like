@@ -99,13 +99,15 @@ void updateEtatJobs(listeJobs *lJobs, Job *job, int sig){
       break;
     case SIGTERM:
       job -> etatJob = Done;
-       if (lJobs->surveilleJob > 0) {
-          lJobs->surveilleJob--;
-        }
+      if (lJobs->surveilleJob > 0) {
+        lJobs->surveilleJob--;
+      }
       break;
     case -1:
       job -> etatJob = Detached;
-      //lJobs -> surveilleJob--;
+      if (lJobs->surveilleJob > 0) {
+        lJobs->surveilleJob--;
+      }
       break;
     default:
       job -> etatJob = Running;
@@ -160,6 +162,7 @@ int getJob(listeJobs *lJobs, int pid){
   return -1;
 }
 
+// Mise a jour de touts les jobs de la liste de Jobs 
 int miseAJour(listeJobs *lJobs){
   if(lJobs -> nbrJobs > 0){
     for(int i = 1; i < lJobs -> nbrJobs + 1; i++){
@@ -173,23 +176,19 @@ int miseAJour(listeJobs *lJobs){
         } else if(res != 0){
           if (WIFEXITED(enfant)){
             updateEtatJobs(lJobs, lJobs -> liste[i], 0);
-            return 0;
 
           }else if(WIFSIGNALED(enfant)){
             updateEtatJobs(lJobs, lJobs -> liste[i], 9);
-            return 0;
 
           }else if(WIFSTOPPED(enfant)){
             updateEtatJobs(lJobs, lJobs -> liste[i], SIGSTOP);
-            return 0;
           }
         } else {
           updateEtatJobs(lJobs, lJobs -> liste[i], SIGCONT);
-          return 0;
 
         }
       }
     }
   }
-  return 1;
+  return 0;
 }

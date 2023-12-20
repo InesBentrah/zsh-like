@@ -31,6 +31,7 @@ int main() {
   chemin_courant = (char *) malloc((MAX_CHAR + 30) * sizeof(char));
   adressePrompt(chemin_courant, lJobs -> nbrJobs);
 
+
   // Définition du traitement du signal SIGCHLD
   struct sigaction sa;
   memset(&sa, 0, sizeof(sa));  // Utilisez memset pour initialiser la structure
@@ -41,7 +42,6 @@ int main() {
       perror("sigaction");
       exit(EXIT_FAILURE);
   }
-
   
   // Début de la boucle affectuant lecture et écriture du prompt
   while(true){
@@ -120,7 +120,6 @@ int main() {
           for(int i = 0; tab[i] != NULL; i++) free(tab[i]);
           free(tab);
           free(tmp);
-
         }
       }
       add_history(ligneTmp);
