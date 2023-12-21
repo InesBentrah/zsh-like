@@ -94,7 +94,7 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     if (ligne[strlen(ligne) - 1] == '&') {
         arrierePlan = 1;
         // Supprime le '&' à la fin de la ligne
-        ligne[strlen(ligne) - 1] = '\0';
+        ligne[strlen(ligne) - 2] = '\0';
     }
 
     pid_t pid = fork();
@@ -129,6 +129,9 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
             int status;
             waitpid(pid, &status, WUNTRACED);
             free(ligne);
+
+          // afficheJobs(lJobs, NULL, NULL);
+
             if (WIFEXITED(status)) return WEXITSTATUS(status);
             else {
                 printf("Erreur lors de la fermeture du processus enfant.\n");
@@ -136,12 +139,14 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
             }
         } else {
             Job *job = creationJob(lJobs->nbrJobs + 1, pid, ligne);
+            
             affichageJob(job, 0);
             ajoutJobs(lJobs, job);
         }
     }
 
     free(ligne);
+    //miseAJour(lJobs);
     return 0;
 }
 
@@ -163,21 +168,21 @@ int afficheJobs(listeJobs *lJobs, char *option, char *jobs){
         }
 
         // On affiche le job passé en argument
-        affichageJob(lJobs -> liste[id], 0);
-        if(lJobs -> liste[id] -> etatJob == Done) lJobs -> surveilleJob--;
+        if(lJobs -> liste[id] -> etatJob != Killed) affichageJob(lJobs -> liste[id], 0);
+        //if(lJobs -> liste[id] -> etatJob == Done) lJobs -> surveilleJob--;
 
     // si option ='-t', alors continue si option = NULL continue sur les autres conditions
     }else if(option == NULL){
         for(int i = 1; i < lJobs -> nbrJobs + 1; ++i){
-            affichageJob(lJobs -> liste[i], 0);
-            if(lJobs -> liste[i] -> etatJob == Done) lJobs -> surveilleJob--;
+            if(lJobs -> liste[i] -> etatJob != Killed) affichageJob(lJobs -> liste[i], 0);
+            //if(lJobs -> liste[i] -> etatJob == Done) lJobs -> surveilleJob--;
         }
         
     }else if(strcmp(option, "-t") == 0){
         // On lance une boucle qui nous affichera tout les jobs
         for(int i = 1; i < lJobs -> nbrJobs + 1; ++i){
-            affichageJob(lJobs -> liste[i], 1);
-            if(lJobs -> liste[i] -> etatJob == Done) lJobs -> surveilleJob--;
+            if(lJobs -> liste[i] -> etatJob != Killed) affichageJob(lJobs -> liste[i], 1);
+            //if(lJobs -> liste[i] -> etatJob == Done) lJobs -> surveilleJob--;
         }
 
     }else{
@@ -217,13 +222,14 @@ int killC(listeJobs *lJobs, int sig, char *id) {
         Job *job = lJobs -> liste[NbrId];
 
         // On envoie le signal à tous les processus du job
-        if (kill(-(job -> gidProc), sigBis) == -1) {
+        if (kill(job -> gidProc, sigBis) == -1) {
             perror("L'appel à kill a échoué !");
             return 1;
         }
 
         // On met à jour l'état du job
-        updateEtatJobs(lJobs, job, sigBis);
+        updateEtatJobs(lJobs, lJobs -> liste[NbrId], sigBis);
+        affichageJob(lJobs -> liste[NbrId], 0);
     } else {
         // On est dans le cas où l'identifiant passé en argument est le pid d'un processus
         pid_t idProcessus = atoi(id);
@@ -239,6 +245,8 @@ int killC(listeJobs *lJobs, int sig, char *id) {
         if (tmp != -1) {
             updateEtatJobs(lJobs, lJobs -> liste[tmp], sigBis);
         }
+
+        affichageJob(lJobs -> liste[tmp], 0);
     }
 
     return 0;
@@ -313,7 +321,7 @@ int redirection(char** tab, int taille, listeJobs *lJobs) {
 
             // Exécuter la commande en utilisant la fonction commande_externe
             int result = commande_externe(tab[0], lJobs);
-exit(result); // Terminer le processus fils avec le résultat de la commande
+            exit(result); // Terminer le processus fils avec le résultat de la commande
         } else { // Processus parent
             close(pipe_fd[1]); // Fermer l'extrémité d'écriture du pipe dans le parent
             input_fd = pipe_fd[0]; // Mettre à jour l'entrée pour le prochain processus

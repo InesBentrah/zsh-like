@@ -29,7 +29,7 @@ int main() {
   lJobs = creationListe();
   // On ajoute +30 car sinon on tombe dans un cas de invalid write dû à la taille donnée au malloc
   chemin_courant = (char *) malloc((MAX_CHAR + 30) * sizeof(char));
-  adressePrompt(chemin_courant, lJobs -> nbrJobs);
+  adressePrompt(chemin_courant, lJobs -> surveilleJob);
 
 
   // Définition du traitement du signal SIGCHLD
@@ -50,7 +50,10 @@ int main() {
       // Afin de retrouver la ligne de commande dans l'historique sans aucun problème ni modification, on en fait un strdup
       char *ligneTmp = strdup(ligne);
       char *args = strtok(ligne, " ");
-      
+      int x = lJobs -> surveilleJob;
+
+      char c = ' ';
+
       if(args != NULL) {
         if(strcmp(args, "cd") == 0){
           if((args = strtok(NULL, " ")) == NULL){
@@ -115,21 +118,27 @@ int main() {
           char *tmp = strdup(ligneTmp);
           char **tab = extract_red(tmp);
 
+          c = tab[0][0];
           if(tab[1] == NULL) res = commande_externe(tmp, lJobs);
           else res = redirection(tab, 200, lJobs);
           for(int i = 0; tab[i] != NULL; i++) free(tab[i]);
+
           free(tab);
           free(tmp);
+
         }
       }
       add_history(ligneTmp);
       free(ligneTmp);
 
-      miseAJour(lJobs);
+      if(x == (lJobs -> nbrJobs) && c == '.') {
+        miseAJour(lJobs);
+        afficheJobs(lJobs, NULL, NULL);
+      }
+
+      //miseAJour(lJobs);
       // On met à jour le prompt à ce moment afin de récuperer le nouveau nombre de jobs
       adressePrompt(chemin_courant, lJobs -> surveilleJob);
-
-      //afficheJobs(lJobs, NULL, NULL);
     }else{
       // La combinaison CTRL+D a été appuyée
       sprintf(end, "%d", res);

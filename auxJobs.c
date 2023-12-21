@@ -90,18 +90,22 @@ void updateEtatJobs(listeJobs *lJobs, Job *job, int sig){
       break;
     case SIGKILL:
       job -> etatJob = Killed;
+      // if (lJobs->surveilleJob > 0) {
+      //   lJobs->surveilleJob--;
+      // }
       break;
     case 0:
-      job -> etatJob = Done;
-       if (lJobs->surveilleJob > 0) {
-          lJobs->surveilleJob--;
-        }
-      break;
-    case SIGTERM:
-      job -> etatJob = Done;
+      if(job -> etatJob != Killed) 
+        job -> etatJob = Done;
       if (lJobs->surveilleJob > 0) {
         lJobs->surveilleJob--;
       }
+      break;
+    case SIGTERM:
+      job -> etatJob = Killed;
+      // if (lJobs->surveilleJob > 0) {
+      //   lJobs->surveilleJob--;
+      // }
       break;
     case -1:
       job -> etatJob = Detached;
@@ -144,7 +148,8 @@ void viderListe(listeJobs *lJobs){
 void affichageJob(Job *job, int x){
   if(x == 0){
     // Affichage simple de touts les jobs
-    printf("[%i] %i %s %s\n", job -> id, job -> gidProc, etatToChar(job -> etatJob), job -> cmds);
+    //if(job -> etatJob != Killed)
+    fprintf(stderr, "[%i] %i %s %s\n", job -> id, job -> gidProc, etatToChar(job -> etatJob), job -> cmds);
 
   }else{
     // Affichage de toute l'arborescence de touts les jobs
@@ -175,10 +180,13 @@ int miseAJour(listeJobs *lJobs){
           return 1;
         } else if(res != 0){
           if (WIFEXITED(enfant)){
-            updateEtatJobs(lJobs, lJobs -> liste[i], 0);
+            if(lJobs -> liste[i] -> etatJob != Killed) {
+             updateEtatJobs(lJobs, lJobs -> liste[i], 0);
 
+            }
           }else if(WIFSIGNALED(enfant)){
-            updateEtatJobs(lJobs, lJobs -> liste[i], 9);
+            updateEtatJobs(lJobs, lJobs -> liste[i], SIGKILL);
+            lJobs->surveilleJob--;
 
           }else if(WIFSTOPPED(enfant)){
             updateEtatJobs(lJobs, lJobs -> liste[i], SIGSTOP);
