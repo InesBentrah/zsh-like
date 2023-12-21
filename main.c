@@ -97,14 +97,14 @@ int main() {
 
         } else {
           // On creera un job
-          char *tmp = strdup(ligneTmp);
-          char **tab = extract_red(tmp);
+          //char *tmp = strdup(ligneTmp);
+          //char **tab = extract_red(tmp);
 
-          if(tab[1] == NULL) res = commande_externe(tmp, lJobs);
-          for(int i = 0; tab[i] != NULL; i++) free(tab[i]);
+          /*if(tab[1] == NULL)*/ res = commande_externe(ligneTmp, lJobs);
+          //for(int i = 0; tab[i] != NULL; i++) free(tab[i]);
 
-          free(tab);
-          free(tmp);
+          //free(tab);
+          //free(tmp);
 
         }
       }

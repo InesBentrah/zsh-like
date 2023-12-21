@@ -157,8 +157,11 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
                 }
             }else {
                 printf("Erreur lors de la fermeture du processus enfant.\n");
+                free(ligne);
                 return 1;
             }
+            free(ligne);
+            return WEXITSTATUS(enfant);
         }
     }
 
