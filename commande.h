@@ -18,7 +18,5 @@ int cd(char* ref);
 int commande_externe(char *lignetmp, listeJobs *lJobs);
 int afficheJobs(listeJobs *lJobs, char *option, char *jobs);
 int killC(listeJobs *lJobs, int sig, char *id);
-void sigchld_handler( int signo);
-int redirection(char** tab, int taille, listeJobs *lJobs);
 
 #endif

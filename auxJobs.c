@@ -155,7 +155,6 @@ int miseAJour(listeJobs *lJobs){
         int enfant;
         pid_t res = waitpid(lJobs -> liste[i] -> gidProc, &enfant, WNOHANG);
 
-        //etat e = lJobs -> liste[i] -> etatJob;
         if (res == -1){
           perror("waitpid");
           return 1;
@@ -178,6 +177,17 @@ int miseAJour(listeJobs *lJobs){
         } else {
           lJobs -> liste[i] -> etatJob = Running;
 
+        }
+      }else if(lJobs -> liste[i] != NULL && lJobs -> liste[i] -> etatJob == Stopped){
+        int enfant;
+        pid_t res = waitpid(lJobs -> liste[i] -> gidProc, &enfant, WCONTINUED);
+
+        if (res == -1){
+          perror("waitpid");
+          return 1;
+        } else if (WIFCONTINUED(enfant)) {
+          lJobs -> liste[i] -> etatJob = Running;
+          affichageJob(lJobs -> liste[i], 0);
         }
       }
     }

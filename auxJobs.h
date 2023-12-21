@@ -7,6 +7,8 @@
 #include <unistd.h>
 #include <signal.h>
 #include <sys/wait.h>
+#include <sys/types.h>
+
 #include "jobs.h"
 
 Job *creationJob(int nb, int pid, char *cmd);
