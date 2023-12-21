@@ -68,6 +68,23 @@ listeJobs *ajoutJobs(listeJobs *lJobs, Job *job){
   return lJobs;
 }
 
+void supressionDJob(listeJobs *lJobs) {
+    if (lJobs == NULL) {
+        printf("La liste de Jobs est NULL !\n");
+        return;
+    }
+
+    if (lJobs -> nbrJobs > 0) {
+        lJobs -> nbrJobs--;
+        lJobs -> surveilleJob--;
+        free(lJobs -> liste[lJobs -> nbrJobs + 1]); 
+        lJobs -> liste[lJobs -> nbrJobs + 1] = NULL;
+    } else {
+        printf("Limite de jobs atteinte !\n");
+    }
+}
+
+
 int ajoutProcJob(Job *job, pid_t proc) {
   // On ajoute le processus à tabProc
   job -> tabProc[job -> cptProc] = proc;
@@ -80,43 +97,6 @@ int ajoutProcJob(Job *job, pid_t proc) {
   }
 
   return 0;
-}
-
-// Fonction qui permet de mettre a jour un job selon le signal correspondant
-void updateEtatJobs(listeJobs *lJobs, Job *job, int sig){
-  switch(sig){
-    case SIGSTOP:
-      job -> etatJob = Stopped;
-      break;
-    case SIGKILL:
-      job -> etatJob = Killed;
-      // if (lJobs->surveilleJob > 0) {
-      //   lJobs->surveilleJob--;
-      // }
-      break;
-    case 0:
-      if(job -> etatJob != Killed) 
-        job -> etatJob = Done;
-      if (lJobs->surveilleJob > 0) {
-        lJobs->surveilleJob--;
-      }
-      break;
-    case SIGTERM:
-      job -> etatJob = Killed;
-      // if (lJobs->surveilleJob > 0) {
-      //   lJobs->surveilleJob--;
-      // }
-      break;
-    case -1:
-      job -> etatJob = Detached;
-      if (lJobs->surveilleJob > 0) {
-        lJobs->surveilleJob--;
-      }
-      break;
-    default:
-      job -> etatJob = Running;
-      break;
-  }
 }
 
 // Cette fonction renvoie la chaine de characteres correspondant à l'état en paramètre
@@ -148,7 +128,7 @@ void viderListe(listeJobs *lJobs){
 void affichageJob(Job *job, int x){
   if(x == 0){
     // Affichage simple de touts les jobs
-    //if(job -> etatJob != Killed)
+    
     fprintf(stderr, "[%i] %i %s %s\n", job -> id, job -> gidProc, etatToChar(job -> etatJob), job -> cmds);
 
   }else{
@@ -171,28 +151,32 @@ int getJob(listeJobs *lJobs, int pid){
 int miseAJour(listeJobs *lJobs){
   if(lJobs -> nbrJobs > 0){
     for(int i = 1; i < lJobs -> nbrJobs + 1; i++){
-      if(lJobs -> liste[i] -> etatJob == Running){
+      if(lJobs -> liste[i] != NULL && lJobs -> liste[i] -> etatJob == Running){
         int enfant;
         pid_t res = waitpid(lJobs -> liste[i] -> gidProc, &enfant, WNOHANG);
 
+        //etat e = lJobs -> liste[i] -> etatJob;
         if (res == -1){
           perror("waitpid");
           return 1;
         } else if(res != 0){
           if (WIFEXITED(enfant)){
-            if(lJobs -> liste[i] -> etatJob != Killed) {
-             updateEtatJobs(lJobs, lJobs -> liste[i], 0);
+            lJobs -> surveilleJob--;
+            lJobs -> liste[i] -> etatJob = Done;
+            affichageJob(lJobs -> liste[i], 0);
 
-            }
           }else if(WIFSIGNALED(enfant)){
-            updateEtatJobs(lJobs, lJobs -> liste[i], SIGKILL);
-            lJobs->surveilleJob--;
+            lJobs -> liste[i] -> etatJob = Killed;
+              lJobs -> surveilleJob--;
+              affichageJob(lJobs -> liste[i], 0);
 
           }else if(WIFSTOPPED(enfant)){
-            updateEtatJobs(lJobs, lJobs -> liste[i], SIGSTOP);
+            lJobs -> liste[i] -> etatJob = Stopped;
+            affichageJob(lJobs -> liste[i], 0);
+
           }
         } else {
-          updateEtatJobs(lJobs, lJobs -> liste[i], SIGCONT);
+          lJobs -> liste[i] -> etatJob = Running;
 
         }
       }

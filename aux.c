@@ -60,27 +60,6 @@ int transformerStringEnInt(char* a){
     return result;
 }
 
-int forcerExit(){
-  char res[4];
-  int x;
-  do{
-    printf("Des jobs sont en cours d'execution ou suspendus ! Voulez-vous réellement quittez jsh (oui/non) ? ");
-    
-    if (scanf("%3s", res) != 1) {
-      printf("Erreur lors de la lecture de la réponse.\n");
-      return 1;
-    }
-
-    if(strcmp(res, "oui") == 0) return 0;
-    else if(strcmp(res, "non") == 0) return 1;
-    else {
-      printf("Réponse non valide !\n");
-    }
-  }while ((x = getchar()) != '\n' && x != EOF);
-
-  return 1;
-}
-
 char **extract_red(char *ligne){
     char **tab = malloc(200 * sizeof(char *));
     int i = 0;

@@ -98,12 +98,18 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     }
 
     pid_t pid = fork();
+
+    Job *job = creationJob(lJobs -> nbrJobs + 1, pid, ligne);
+        
+    //if(arrierePlan == 1) affichageJob(job, 0);
+    ajoutJobs(lJobs, job);
+
     if (pid < 0) {
         perror("fork");
         free(ligne);
         return -1;
     } else if (pid == 0) {
-
+        setpgid(0, 0);
         // Divise la ligne en arguments
         char *token;
         char *args[512];  // Ajustez la taille selon vos besoins
@@ -124,29 +130,39 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
         free(ligne);
         exit(EXIT_FAILURE);
     } else {
+        if(arrierePlan == 1) affichageJob(job, 0);
         // Processus père
         if (!arrierePlan) {
-            int status;
-            waitpid(pid, &status, WUNTRACED);
-            free(ligne);
+            int enfant;
+            pid_t tmp = waitpid(pid, &enfant, WUNTRACED);
 
           // afficheJobs(lJobs, NULL, NULL);
 
-            if (WIFEXITED(status)) return WEXITSTATUS(status);
-            else {
+            if(tmp != 0){
+                if (WIFEXITED(enfant)){
+                    supressionDJob(lJobs);
+                    //affichageJob(job, 0);
+
+                }else if(WIFSIGNALED(enfant)){
+                    job -> etatJob = Killed;
+                    lJobs -> surveilleJob--;
+                    affichageJob(job, 0);
+
+                }else if(WIFSTOPPED(enfant)){
+                    job -> etatJob = Stopped;
+                    affichageJob(job, 0);
+
+                }else{
+                    //supressionDJob(lJobs);
+                }
+            }else {
                 printf("Erreur lors de la fermeture du processus enfant.\n");
                 return 1;
             }
-        } else {
-            Job *job = creationJob(lJobs->nbrJobs + 1, pid, ligne);
-            
-            affichageJob(job, 0);
-            ajoutJobs(lJobs, job);
         }
     }
 
     free(ligne);
-    //miseAJour(lJobs);
     return 0;
 }
 
@@ -222,14 +238,13 @@ int killC(listeJobs *lJobs, int sig, char *id) {
         Job *job = lJobs -> liste[NbrId];
 
         // On envoie le signal à tous les processus du job
-        if (kill(job -> gidProc, sigBis) == -1) {
+        if (kill(-(job -> gidProc), sigBis) == -1) {
             perror("L'appel à kill a échoué !");
             return 1;
         }
 
         // On met à jour l'état du job
-        updateEtatJobs(lJobs, lJobs -> liste[NbrId], sigBis);
-        affichageJob(lJobs -> liste[NbrId], 0);
+        //affichageJob(lJobs -> liste[NbrId], 0);
     } else {
         // On est dans le cas où l'identifiant passé en argument est le pid d'un processus
         pid_t idProcessus = atoi(id);
@@ -241,30 +256,12 @@ int killC(listeJobs *lJobs, int sig, char *id) {
         }
 
         // On met à jour l'état du job (si le processus correspond à un job)
-        int tmp = getJob(lJobs, idProcessus);
-        if (tmp != -1) {
-            updateEtatJobs(lJobs, lJobs -> liste[tmp], sigBis);
-        }
+        //int tmp = getJob(lJobs, idProcessus);
 
-        affichageJob(lJobs -> liste[tmp], 0);
+        //affichageJob(lJobs -> liste[tmp], 0);
     }
 
     return 0;
-}
-
-void sigchld_handler( int signo) {
-    int status;
-    pid_t child_pid;
-
-    while ((child_pid = waitpid(-1, &status, WNOHANG)) > 0) {
-        if (WIFEXITED(status) || WIFSIGNALED(status)) {
-            // Recherche et mise à jour de l'état du travail correspondant en fonction de child_pid
-            int job_id = getJob(lJobs, child_pid);
-            if (job_id != -1) {
-                updateEtatJobs(lJobs, lJobs->liste[job_id], 0); // 0 = "done"
-            }
-        }
-    }
 }
 
 int redirection(char** tab, int taille, listeJobs *lJobs) {
