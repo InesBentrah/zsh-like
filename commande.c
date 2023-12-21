@@ -279,7 +279,7 @@ int redirection(char** tab, int taille, listeJobs *lJobs) {
                 int fd_temp = open(tab[i + 1], O_RDONLY);
                 if (fd_temp < 0) {
                     perror("open");
-                    return 1;
+                    exit(EXIT_FAILURE);
                 }
                 dup2(fd_temp, STDIN_FILENO);
                 close(fd_temp);
@@ -292,7 +292,7 @@ int redirection(char** tab, int taille, listeJobs *lJobs) {
                 int fd_temp = open(tab[i + 1], O_WRONLY | O_CREAT | (strcmp(tab[i], ">>") == 0 ? O_APPEND : O_TRUNC), 0644);
                 if (fd_temp < 0) {
                     perror("open");
-                    return 1;
+                    exit(EXIT_FAILURE);
                 }
                 dup2(fd_temp, STDOUT_FILENO);
                 close(fd_temp);
@@ -303,7 +303,7 @@ int redirection(char** tab, int taille, listeJobs *lJobs) {
                 int fd_temp = open(tab[i + 1], O_WRONLY | O_CREAT | (strcmp(tab[i], "2>>") == 0 ? O_APPEND : O_TRUNC), 0644);
                 if (fd_temp < 0) {
                     perror("open");
-                    return 1;
+                    exit(EXIT_FAILURE);
                 }
                 dup2(fd_temp, STDERR_FILENO);
                 close(fd_temp);
@@ -312,7 +312,8 @@ int redirection(char** tab, int taille, listeJobs *lJobs) {
             close(pipe_fd[1]); // Fermer l'extrémité d'écriture du pipe dans le fils
 
             // Exécuter la commande en utilisant la fonction commande_externe
-            return commande_externe(tab[0], lJobs);
+            int result = commande_externe(tab[0], lJobs);
+exit(result); // Terminer le processus fils avec le résultat de la commande
         } else { // Processus parent
             close(pipe_fd[1]); // Fermer l'extrémité d'écriture du pipe dans le parent
             input_fd = pipe_fd[0]; // Mettre à jour l'entrée pour le prochain processus
