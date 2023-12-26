@@ -1,12 +1,8 @@
-#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <readline/readline.h>
 #include <readline/history.h>
-#include <unistd.h>
-#include <stdbool.h>
-#include <sys/wait.h>
 #include "commande.h"
 
 // Cette chaîne de charactères contiendra le répertoire courant
@@ -19,102 +15,44 @@ int res = 0;
 char end[100];
 // Cette variable correspondra à la liste de jobs
 listeJobs *lJobs;
-
+//
+listeMaj *lMaj;
 
 int main() {
   printf("Bienvenue sur jsh \n");
   rl_outstream = stderr;
 
- 
   lJobs = creationListe();
+  lMaj = creationMJ();
   // On ajoute +30 car sinon on tombe dans un cas de invalid write dû à la taille donnée au malloc
   chemin_courant = (char *) malloc((MAX_CHAR + 30) * sizeof(char));
   adressePrompt(chemin_courant, lJobs -> surveilleJob);
   
   // Début de la boucle affectuant lecture et écriture du prompt
-  while(true){
+  while((ligne = readline(chemin_courant)) != NULL){
+    if(lJobs -> surveilleJob > 0) miseAJour(lJobs, lMaj);
+    // Afin de retrouver la ligne de commande dans l'historique sans aucun problème ni modification, on en fait un strdup
+    char *ligneTmp = strdup(ligne);
+    int tmp = 0;
+   
+    // on testera d'abord s'il y a redirection (à faire)
+    if((tmp = commande_interne(ligne, &res, end, lJobs)) == 1)
+        res = commande_externe(ligneTmp, lJobs, lMaj);   
+    else if(tmp == -1) break;
 
-    if((ligne = readline(chemin_courant)) != NULL){
-      // Afin de retrouver la ligne de commande dans l'historique sans aucun problème ni modification, on en fait un strdup
-      char *ligneTmp = strdup(ligne);
-      char *args = strtok(ligne, " ");
+    update(lMaj, lJobs);
+    add_history(ligneTmp);
+    free(ligneTmp);
+    free(lMaj);
+    lMaj = creationMJ();
 
-      if(args != NULL) {
-        if(strcmp(args, "cd") == 0){
-          if((args = strtok(NULL, " ")) == NULL){
-            // il n'y a pas d'arguments donc retour à la racine
-            res = cd("");
-
-          }else if(nbrArguments(ligneTmp) == 2){
-            res = cd(args);
-
-          }
-        }else if(strcmp(args, "pwd") == 0){
-          if(nbrArguments(ligneTmp) == 1) res = pwd();
-
-        }else if(strcmp(args, "?") == 0){
-          if(nbrArguments(ligneTmp) == 1) printf("%d\n", res);
-          res = 0; 
-
-        }else if(strcmp(args, "exit") == 0){
-          // On doit verifier si jobs == 0 sinon impossible
-           if((lJobs -> surveilleJob) != 0){
-            fprintf(stderr, "Vous ne pouvez pas quittez jsh ! Des jobs sont en cours !\n");
-            res = 1;
-
-          } else if((args = strtok(NULL, " ")) == NULL || args[0] == '\0'){  
-            // On convertit la valeur de res en chaine de caractères
-            snprintf(end, 100, "%d", res);
-            break;
-
-          } else if(nbrArguments(ligneTmp) == 2){
-            strncpy(end, args, sizeof(end) - 1);
-            end[sizeof(end) - 1] = '\0';
-
-            break;
-          }
-
-        }else if(strcmp(args, "jobs") == 0){
-          if((args = strtok(NULL, " ")) != NULL){
-            char *args2 = strtok(NULL, " ");
-
-            if(args[0] == '-') res = afficheJobs(lJobs, args, args2);
-            else res = afficheJobs(lJobs, NULL, args);
-
-          }else res = afficheJobs(lJobs, NULL, NULL);
-
-        }else if(strcmp(args, "kill") == 0){
-            if((args = strtok(NULL, " ")) != NULL){
-
-              if(args[0] == '%') res = killC(lJobs, -1, args);
-              else if(args[0] == '-'){
-                res = killC(lJobs, atoi(args + 1), strtok(NULL, " "));
-              }else{
-                res = killC(lJobs, -1, args);
-              }
-
-            }
-
-        } else {
-          res = commande_externe(ligneTmp, lJobs);
-          
-        }
-      }
-      add_history(ligneTmp);
-      free(ligneTmp);
-
-      miseAJour(lJobs);
-      
-      // On met à jour le prompt à ce moment afin de récuperer le nouveau nombre de jobs
-      adressePrompt(chemin_courant, lJobs -> surveilleJob);
-    }else{
-      // La combinaison CTRL+D a été appuyée
-      sprintf(end, "%d", res);
-      break;
-    }
-
+    // On met à jour le prompt à ce moment afin de récuperer le nouveau nombre de jobs
+    adressePrompt(chemin_courant, lJobs -> surveilleJob);
     free(ligne);
   }
+
+  // La combinaison CTRL+D a été appuyée
+  if(ligne == NULL) sprintf(end, "%d", res);
 
   free(ligne); 
   free(chemin_courant);

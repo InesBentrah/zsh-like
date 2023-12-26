@@ -9,8 +9,8 @@ typedef struct Job Job;
 struct Job{
     int id;
     pid_t gidProc;
+    int isBackground;
     pid_t tabProc[512];
-    int cptProc;
     etat etatJob;
     char cmds[1025];
 };
@@ -21,5 +21,13 @@ struct listeJobs{
     Job *liste[512];
     int surveilleJob;
 };
+
+typedef struct listeMaj listeMaj;// ***
+struct listeMaj{
+    int miseAJour;
+    int cpt;
+    Job *listeMJ[512];
+};
+
 
 #endif

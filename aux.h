@@ -4,15 +4,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
+#include "auxJobs.h"
 
 // On définit ici la valeur maximale de charactères du prompt
 # define MAX_CHAR 30
 
 void adressePrompt(char *chemin, int jobs);
-int nbrArguments(char *test);
+int nbrArguments(char *test, int val);
 int transformerStringEnInt(char* a);
-int forcerExit();
 char **extract_red(char *ligne);
+void ignSignaux();
 
 #endif

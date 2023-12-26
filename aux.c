@@ -31,7 +31,7 @@ void adressePrompt(char *chemin, int jobs) {
 
 
 // Calcul du nombre d'arguments afin de sortir un message d'erreur au besoin
-int nbrArguments(char *test){
+int nbrArguments(char *test, int val){
   int cpt = 0;
   char *pos = test;
 
@@ -45,65 +45,69 @@ int nbrArguments(char *test){
     while (*pos == ' ') pos++;
   }
 
-  if(cpt != 0) return cpt;
+  if(cpt == val) return 0;
   else{
     printf("Le nombre d'arguments donnés est invalide !\n");
-    return -1;
+    return 1;
   }
 }
 
 int transformerStringEnInt(char* a){
     int result = 0;
     for(int i=0; i<strlen(a); i++){
-        result = result * 10 + (a[i]-'0');
+        result = result * 10 + (a[i] - '0');
     }
     return result;
 }
 
 char **extract_red(char *ligne){
-    char **tab = malloc(200 * sizeof(char *));
-    int i = 0;
-    char *tmp = NULL;
-    if(ligne == NULL || tab == NULL){
-        printf("-> erreur");
-        free(tab);
-        return NULL;
+    char **res = malloc(100 * sizeof(char *));
+
+    for (int i = 0; i < 100; i++) {
+        res[i] = malloc(512 * sizeof(char));
+        memset(res[i], '\0', 512);
     }
 
-    char *tmpLigne = strdup(ligne);
-    if(tmpLigne == NULL){
-        printf("--> erreur");
-        free(tmpLigne);
-        return NULL;
-    }
+    char *red[7] = {">", ">>", "<", "2>", "2>|", "2>>", ">|"};
+    char *ligneTmp = strdup(ligne);
 
-    char *recherche = strtok(tmpLigne, " ");
-    while(recherche != NULL){
-        if(strcmp(recherche, ">") == 0 || strcmp(recherche, ">>") == 0 || strcmp(recherche, "<") == 0 || strcmp(recherche, "2>") == 0 || strcmp(recherche, "2>|") == 0 || strcmp(recherche, "2>>") == 0 || strcmp(recherche, ">|") == 0 || strcmp(recherche, "|") == 0){
-            if(tmp != NULL){
-                tab[i++] = strdup(tmp);
-                free(tmp);
-                tmp = NULL;
-            }
-            tab[i++] = strdup(recherche);
-        }else{
-            if(tmp == NULL){
-                tmp = strdup(recherche);
-            }else{
-                tmp = realloc(tmp, strlen(tmp) + strlen(recherche) + 2);
-                strcat(tmp, " ");
-                strcat(tmp, recherche);
+    char *divisions = strtok(ligneTmp, " ");
+    int cpt = 0;
+
+    while(divisions != NULL){
+        for(int i = 0; i < 7; i++){
+            if(strcmp(divisions, red[i]) == 0){
+                cpt++;
+                strcpy(res[cpt++], divisions);
+                divisions = strtok(NULL, " ");
+                break;
             }
         }
 
-        recherche = strtok(NULL, " ");
+        if(res[cpt][0] == '\0'){
+            strcpy(res[cpt], divisions);
+        }else{
+            strcat(res[cpt], " ");
+            strcat(res[cpt], divisions);
+        }
+
+        divisions = strtok(NULL, " ");
     }
 
-    if(tmp != NULL){
-        tab[i++] = strdup(tmp);
-        free(tmp);
-    }
-    free(tmpLigne);
-    tab[i] = NULL;
-    return tab;
+    res[++cpt] = NULL;
+    free(ligneTmp);
+
+    return res;
 }
+
+// void ignSignaux() {
+//     struct sigaction act = { 0 };
+//     act.sa_handler = SIG_IGN;
+
+//     sigaction(SIGINT, &act, NULL);
+//     sigaction(SIGTERM, &act, NULL);
+//     sigaction(SIGTTIN, &act, NULL);
+//     sigaction(SIGQUIT, &act, NULL);
+//     sigaction(SIGTTOU, &act, NULL);
+//     sigaction(SIGTSTP, &act, NULL);
+// }
