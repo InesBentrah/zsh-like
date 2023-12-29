@@ -15,40 +15,36 @@ int res = 0;
 char end[100];
 // Cette variable correspondra à la liste de jobs
 listeJobs *lJobs;
-//
-listeMaj *lMaj;
 
 int main() {
   printf("Bienvenue sur jsh \n");
   rl_outstream = stderr;
 
   lJobs = creationListe();
-  lMaj = creationMJ();
   // On ajoute +30 car sinon on tombe dans un cas de invalid write dû à la taille donnée au malloc
   chemin_courant = (char *) malloc((MAX_CHAR + 30) * sizeof(char));
   adressePrompt(chemin_courant, lJobs -> surveilleJob);
   
   // Début de la boucle affectuant lecture et écriture du prompt
   while((ligne = readline(chemin_courant)) != NULL){
-    if(lJobs -> surveilleJob > 0) miseAJour(lJobs, lMaj);
     // Afin de retrouver la ligne de commande dans l'historique sans aucun problème ni modification, on en fait un strdup
     char *ligneTmp = strdup(ligne);
+
     int tmp = 0;
-   
-    // on testera d'abord s'il y a redirection (à faire)
+    // on testera d'abord s'il y a redirection (a faire)
     if((tmp = commande_interne(ligne, &res, end, lJobs)) == 1)
-        res = commande_externe(ligneTmp, lJobs, lMaj);   
+        res = commande_externe(ligneTmp, lJobs);   
     else if(tmp == -1) break;
 
-    update(lMaj, lJobs);
     add_history(ligneTmp);
     free(ligneTmp);
-    free(lMaj);
-    lMaj = creationMJ();
-
     // On met à jour le prompt à ce moment afin de récuperer le nouveau nombre de jobs
     adressePrompt(chemin_courant, lJobs -> surveilleJob);
     free(ligne);
+
+    //fprintf(stderr, "affichage de la mise a jour\n");
+    miseAJour(lJobs, 0);
+    //fprintf(stderr, "fin de l'affichage de la mise a jour");
   }
 
   // La combinaison CTRL+D a été appuyée

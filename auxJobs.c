@@ -137,28 +137,42 @@ int getJob(listeJobs *lJobs, int pid){
   return -1;
 }
 
-listeMaj *creationMJ(){// ***
-  listeMaj *lMaj = malloc(sizeof(listeMaj));
+void supprimerJob(listeJobs *lJobs, Job *job) {
+    if (lJobs == NULL || job == NULL) {
+        printf("Liste de jobs ou job NULL.\n");
+        return;
+    }
+    for (int i = 1; i <= lJobs->nbrJobs; i++) {
+      if (lJobs->liste[i] == job) {
+        // Job trouvé, procéder à la suppression
+        free(lJobs -> liste[i]);
+        lJobs -> liste[i] = NULL;
 
-  if(lMaj == NULL){
-    printf("Erreur lors de la création de la liste de mise à jour !\n");
-    return NULL;
-  }
+        // Décaler les jobs suivants vers la gauche pour remplir le vide
+        for (int j = i; j < lJobs -> nbrJobs; j++) {
+          lJobs->liste[j] = lJobs->liste[j + 1];
+          if (lJobs->liste[j] != NULL) {
+              lJobs->liste[j]->id = j;
+          }
+        } 
 
-  lMaj -> miseAJour = 0;
-  lMaj -> cpt = 0;
-  for(int i = 0; i < 512; ++i) lMaj -> listeMJ[i] = NULL;
+        lJobs -> liste[lJobs -> nbrJobs] = NULL; 
+        lJobs -> nbrJobs--;
+        lJobs -> surveilleJob--;
+      }
+    }
 
-  return lMaj;
+    return;
+
 }
 
 // Mise a jour de touts les jobs de la liste de Jobs 
-int miseAJour(listeJobs *lJobs, listeMaj *liste){
+int miseAJour(listeJobs *lJobs, int x){
   if (lJobs -> nbrJobs > 0) {
     for (int i = 1; i <= lJobs -> nbrJobs; i++) {
       if (lJobs -> liste[i] != NULL && lJobs -> liste[i] -> etatJob == Running) {
         int enfant;
-        pid_t res = waitpid(lJobs -> liste[i] -> gidProc, &enfant, WNOHANG);
+        pid_t res = waitpid(lJobs -> liste[i] -> gidProc, &enfant, WNOHANG | WUNTRACED | WCONTINUED);
 
         if (res == -1) {
           perror("waitpid");
@@ -167,52 +181,51 @@ int miseAJour(listeJobs *lJobs, listeMaj *liste){
         } else if (res != 0) {
           if (WIFEXITED(enfant)) {
             lJobs -> liste[i] -> etatJob = Done;
-            if(liste !=NULL){
-              liste -> listeMJ[liste -> cpt] = lJobs -> liste[i];
-              liste -> miseAJour++;
-              liste -> cpt++;
+            if(x == 0){
+              //fprintf(stderr, "Affichage de Done par miseAJour\n");
+              lJobs -> surveilleJob--;
+              affichageJob(lJobs -> liste[i], 0, 0);
             }
+            //supprimerJob(lJobs, lJobs -> liste[i]); // ***
 
           } else if (WIFSIGNALED(enfant)) {
             lJobs -> liste[i] -> etatJob = Killed;
-            if(liste != NULL){
-              liste -> listeMJ[liste -> cpt] = lJobs -> liste[i];
-              liste -> miseAJour++;
-              liste -> cpt++;
+            if(x == 0){
+              affichageJob(lJobs -> liste[i], 0, 0);
+              lJobs -> surveilleJob--;
             }
+            //supprimerJob(lJobs, lJobs -> liste[i]); // ***
 
           } else if (WIFSTOPPED(enfant)) {
             lJobs -> liste[i] -> etatJob = Stopped;
-            if(liste != NULL){
-              liste -> listeMJ[liste -> cpt] = lJobs -> liste[i];
-              liste -> cpt++;
-            }
+            affichageJob(lJobs -> liste[i], 0, 0);
 
           } else if (WIFCONTINUED(enfant)) {
             // Le job a été repris avec SIGCONT
             lJobs -> liste[i] -> etatJob = Running;
-            if(liste != NULL){
-              liste -> listeMJ[liste -> cpt] = lJobs -> liste[i];
-              liste -> cpt++;
-            }
+            affichageJob(lJobs -> liste[i], 0, 0);
 
           }
         }
       } else if (lJobs -> liste[i] != NULL && lJobs -> liste[i] -> etatJob == Stopped) {
         int enfant;
-        pid_t res = waitpid(lJobs -> liste[i] -> gidProc, &enfant, WCONTINUED);
-
+        pid_t res = waitpid(lJobs -> liste[i] -> gidProc, &enfant, WNOHANG | WUNTRACED | WCONTINUED);
         if (res == -1) {
           perror("waitpid");
           return 1;
-        } else if (WIFCONTINUED(enfant)) {
-          // Le job a été repris avec SIGCONT
-          lJobs -> liste[i] -> etatJob = Running;
-          if(liste != NULL){
-            liste -> listeMJ[liste -> cpt] = lJobs -> liste[i];
-            liste -> cpt++;
+        } else if(res != 0){
+          if(WIFCONTINUED(enfant)) {
+            // Le job a été repris avec SIGCONT
+            lJobs -> liste[i] -> etatJob = Running;
+            affichageJob(lJobs -> liste[i], 0, 0);
+          }else if (WIFSIGNALED(enfant)) {
+            lJobs -> liste[i] -> etatJob = Killed;
+            if(x == 0){
+              lJobs -> surveilleJob--;
+              affichageJob(lJobs -> liste[i], 0, 0); // pas sur pour lui placer un x == 0
+            }
+            //suppressionJob(&lJobs, lJobs -> liste[i]); // ***
           }
-
         }
       }
     }
@@ -220,9 +233,46 @@ int miseAJour(listeJobs *lJobs, listeMaj *liste){
   return 0;
 }
 
-void update(listeMaj *lMaj, listeJobs *lJobs){
-  for(int i = 0; i < lMaj -> cpt; i++)
-    affichageJob(lMaj -> listeMJ[i], 0, 0);
+int miseAJourSupp(listeJobs *lJobs, int x){
+  if (lJobs -> nbrJobs > 0) {
+    for (int i = 1; i <= lJobs -> nbrJobs; i++) {
+      if (lJobs -> liste[i] != NULL && lJobs -> liste[i] -> etatJob == Running) {
+        int enfant;
+        pid_t res = waitpid(lJobs -> liste[i] -> gidProc, &enfant, WNOHANG | WUNTRACED | WCONTINUED);
 
-  lJobs -> surveilleJob -= lMaj -> miseAJour;
+        if (res == -1) {
+          perror("waitpid");
+          return 1;
+
+        } else if (res != 0) {
+          if (WIFEXITED(enfant)) {
+            lJobs -> liste[i] -> etatJob = Done;
+            affichageJob(lJobs -> liste[i], 0, 1);
+            supprimerJob(lJobs, lJobs -> liste[i]);
+
+
+          } else if (WIFSIGNALED(enfant)) {
+            lJobs -> liste[i] -> etatJob = Killed;
+            affichageJob(lJobs -> liste[i], 0, 1);
+            supprimerJob(lJobs, lJobs -> liste[i]);
+            
+          }
+        }
+      } else if (lJobs -> liste[i] != NULL && lJobs -> liste[i] -> etatJob == Stopped) {
+        int enfant;
+        pid_t res = waitpid(lJobs -> liste[i] -> gidProc, &enfant, WNOHANG | WUNTRACED | WCONTINUED);
+        if (res == -1) {
+          perror("waitpid");
+          return 1;
+        } else if(res != 0){
+          if (WIFSIGNALED(enfant)) {
+            lJobs -> liste[i] -> etatJob = Killed;
+            affichageJob(lJobs -> liste[i], 0, 1); // pas sur pour lui placer un x == 0
+            supprimerJob(lJobs, lJobs -> liste[i]);
+          }
+        }
+      }
+    }
+  }
+  return 0;
 }

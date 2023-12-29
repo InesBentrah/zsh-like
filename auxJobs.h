@@ -13,14 +13,13 @@
 
 Job *creationJob(int nb, int pid, char *cmd);
 listeJobs *creationListe();
-void supressionDJob(listeJobs *lJobs);
 void ajoutJobs(listeJobs *lJobs, Job *job);
 char *etatToChar(enum etat etat);
 void viderListe(listeJobs *lJobs);
 void affichageJob(Job *job, int x, int fonction);
 int getJob(listeJobs *lJobs, int pid);
-listeMaj *creationMJ();
-int miseAJour(listeJobs *lJobs, listeMaj *listeMaj);
-void update(listeMaj *listeMaj, listeJobs *lJobs);
+int miseAJour(listeJobs *lJobs, int x);
+int miseAJourSupp(listeJobs *lJobs, int x);
+void supprimerJob(listeJobs *lJob, Job *job);
 
 #endif

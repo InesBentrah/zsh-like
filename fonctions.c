@@ -78,14 +78,12 @@ int cd(char* ref){
     return 0;
 }
 
-//vois si creer deux fonction distinctes pour jobs actifs, processus et jobs perso
 int afficheJobs(listeJobs *lJobs, char *option, char *jobs){
     if(lJobs == NULL){
         printf("Impossible d'accèder aux jobs crée par jsh !\n");
         return 1;
     }
 
-    //miseAJour(lJobs, NULL);
     if(jobs != NULL){
         // On récupère l'identifiant du job passé en argument
         int id = atoi(jobs + 1);
@@ -103,6 +101,7 @@ int afficheJobs(listeJobs *lJobs, char *option, char *jobs){
     }else if(option == NULL){
         for(int i = 1; i < lJobs -> nbrJobs + 1; ++i){
             if(lJobs -> liste[i] -> etatJob != Killed && lJobs -> liste[i] -> etatJob != Done) affichageJob(lJobs -> liste[i], 0, 1);
+            //if(lJobs -> liste[i] -> etatJob == Done) suppressionJob(&lJobs, lJobs -> liste[i]);
         }
         
     }else if(strcmp(option, "-t") == 0){
@@ -118,6 +117,20 @@ int afficheJobs(listeJobs *lJobs, char *option, char *jobs){
     }
     
     return 0;
+}
+
+void afficheJobsDone(listeJobs *lJobs){
+    if(lJobs == NULL){
+        printf("Impossible d'accèder aux jobs crée par jsh !\n");
+        return;
+    }
+
+    for(int i = 1; i < lJobs -> nbrJobs + 1; i++){
+        if(lJobs -> liste[i] -> etatJob == Killed || lJobs -> liste[i] -> etatJob == Done) {
+            affichageJob(lJobs -> liste[i], 0, 1);
+            supprimerJob(lJobs, lJobs -> liste[i]);
+        }
+    }
 }
 
 int killC(listeJobs *lJobs, int sig, char *id) {
