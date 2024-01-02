@@ -16,6 +16,8 @@ char end[100];
 // Cette variable correspondra à la liste de jobs
 listeJobs *lJobs;
 
+char** tab = NULL;
+
 int main() {
   printf("Bienvenue sur jsh \n");
   rl_outstream = stderr;
@@ -31,20 +33,38 @@ int main() {
     char *ligneTmp = strdup(ligne);
 
     int tmp = 0;
-    // on testera d'abord s'il y a redirection (a faire)
-    if((tmp = commande_interne(ligne, &res, end, lJobs)) == 1)
-        res = commande_externe(ligneTmp, lJobs);   
-    else if(tmp == -1) break;
+    tab = extract_red(ligneTmp);
 
+    int len = 0;
+    for(int i=0; tab[i] != NULL; i++){
+      len += 1;
+    }
+
+   if(tab[1] != NULL){
+      // printf("tab[0] = %s main", tab[0]);
+      res = redirection(tab, len, &res, end, lJobs);
+      // printf("reidrection -> tmp = %i\n", tmp);
+      if(strcmp(tab[0],"exit") == 0) break; 
+    }else{
+      
+      // on testera d'abord s'il y a redirection ( a faire)
+      if((tmp = commande_interne(ligne, &res, end, lJobs)) == 1)
+          res = commande_externe(ligneTmp, lJobs); 
+      else if(tmp == -1){
+        freeTab(tab);
+        break;
+      }
+    }
+    freeTab(tab);
     add_history(ligneTmp);
     free(ligneTmp);
+
     // On met à jour le prompt à ce moment afin de récuperer le nouveau nombre de jobs
     adressePrompt(chemin_courant, lJobs -> surveilleJob);
     free(ligne);
 
-    //fprintf(stderr, "affichage de la mise a jour\n");
+    tab = NULL;
     miseAJour(lJobs, 0);
-    //fprintf(stderr, "fin de l'affichage de la mise a jour");
   }
 
   // La combinaison CTRL+D a été appuyée

@@ -3,7 +3,8 @@
 
 int commande_interne(char *ligne, int *res, char *end, listeJobs *lJobs){
     char *ligneTmp = strdup(ligne);
-    char *args = strtok(ligne, " ");
+    char *cmd = strdup(ligne);
+    char *args = strtok(cmd, " ");
 
     if(args != NULL) {
         if(strcmp(args, "cd") == 0){
@@ -28,12 +29,14 @@ int commande_interne(char *ligne, int *res, char *end, listeJobs *lJobs){
                 // On convertit la valeur de res en chaine de caractères
                 snprintf(end, 100, "%d", *res);
                 free(ligneTmp);
+                free(cmd);
                 return -1;
 
             } else if(nbrArguments(ligneTmp, 2) == 0){
                 strncpy(end, args, sizeof(end) - 1);
                 end[sizeof(end) - 1] = '\0';
                 free(ligneTmp);
+                free(cmd);
                 return -1;
             }
 
@@ -57,17 +60,102 @@ int commande_interne(char *ligne, int *res, char *end, listeJobs *lJobs){
 
             }
         }else{
+            free(cmd);
             free(ligneTmp);
             return 1;
         }
     }
+
+    free(cmd);
     free(ligneTmp);
     return 0;
 }
 
-int redirection(char *ligne, listeJobs *lJobs) {
+int redirection(char** tab, int taille, int *res, char *end, listeJobs *lJobs) {
+    int canalAff[3]={-1,-1,-1};
+    int fd_temp;
+    int err = 0;
+
+    for (int i = 1; i < taille; i += 2) {
+        // Rediriger l'entrée standard si la redirection actuelle est une entrée
+        if (strcmp(tab[i], "<") == 0) {
+            fd_temp = open(tab[i + 1], O_RDONLY);
+            if (fd_temp < 0) {
+                perror("open");
+                err = 1;
+                return 1;
+            }
+            canalAff[0] = dup(STDIN_FILENO);
+            dup2(fd_temp, STDIN_FILENO);
+            close(fd_temp);
+        }
+
+        // Rediriger la sortie standard si la redirection actuelle est une sortie
+        if (strcmp(tab[i], ">") == 0 || strcmp(tab[i], ">>") == 0 || strcmp(tab[i], ">|") == 0) {
+
+            fd_temp = open(tab[i + 1], O_WRONLY | O_CREAT | 
+            (strcmp(tab[i], ">>") == 0 ? O_APPEND : ((strcmp(tab[i], ">") == 0) ? O_EXCL : O_TRUNC)), 0664);
+            if (fd_temp < 0) {
+                perror("open");
+                err = 1;
+                return 1;
+            }
+            canalAff[1] = dup(STDOUT_FILENO);
+            dup2(fd_temp, STDOUT_FILENO);
+            close(fd_temp);
+        }
+
+        // Rediriger la sortie d'erreur standard si la redirection actuelle est une sortie d'erreur
+        if (strcmp(tab[i], "2>") == 0 || strcmp(tab[i], "2>>") == 0 || strcmp(tab[i], "2>|") == 0) {
+            fd_temp = open(tab[i + 1], O_WRONLY | O_CREAT | 
+            (strcmp(tab[i], "2>>") == 0 ? O_APPEND :  ((strcmp(tab[i], "2>") == 0) ? O_EXCL : O_TRUNC)), 0664);
+            if (fd_temp < 0) {
+                perror("open");
+                err = 1;
+                return 1;
+            }
+            canalAff[2] = dup(STDERR_FILENO);
+            dup2(fd_temp, STDERR_FILENO);
+            close(fd_temp);
+        }
+    }
+
+    int tmp=0;
+    int status;
+
+    switch(fork()){
+        case -1:
+            printf("Erreur lors de la création du fils !\n");
+            exit(1);
+
+        case 0:
+            if((tmp=commande_interne(tab[0], res, end, lJobs)) == 1){
+                *res =  commande_externe(tab[0], lJobs); 
+            }   
+            exit(err);
+
+        default: // Processus parent
+            // Attendre que le processus fils se termine et récupérer son statut
+            wait(&status);
+
+            for(int i=0;i<3;i++){
+                if(canalAff[i] != -1) dup2(canalAff[i], i);
+                close(canalAff[i]);
+            }  
+
+            // Vérifier si le processus fils s'est terminé normalement
+            if (WIFEXITED(status)) {
+                // Récupérer la valeur de retour du processus fils
+                int exit_status = WEXITSTATUS(status);
+                return exit_status;
+            } else {
+                // Le processus fils ne s'est pas terminé normalement
+                return 1;
+            }
+    }
     return 1;
 }
+
 
 int commande_externe(char *lignetmp, listeJobs *lJobs) {
     int arrierePlan = 0;
@@ -120,6 +208,7 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
             int enfant;
             pid_t tmp = waitpid(pid, &enfant, WUNTRACED);
             int res = WEXITSTATUS(enfant);
+
             if(tmp != -1){
                if(WIFSTOPPED(enfant)){
                     job = creationJob(lJobs -> nbrJobs + 1, pid, ligne);   

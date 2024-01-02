@@ -13,6 +13,7 @@ void adressePrompt(char *chemin, int jobs);
 int nbrArguments(char *test, int val);
 int transformerStringEnInt(char* a);
 char **extract_red(char *ligne);
+void freeTab(char** tab);
 void ignSignaux();
 
 #endif

@@ -93,11 +93,23 @@ char **extract_red(char *ligne){
 
         divisions = strtok(NULL, " ");
     }
-
-    res[++cpt] = NULL;
+    int index = ++cpt;
+    free(res[index]);//!!!!n'oublie pas de free
+    res[index] = NULL;
     free(ligneTmp);
 
     return res;
+}
+
+void freeTab(char** tab){
+    for(int i= 0; i< 100; i++){
+        if(tab[i] != NULL){
+            free(tab[i]);
+            tab[i] = NULL;
+        }
+    }
+    free(tab);
+    tab = NULL;
 }
 
 // void ignSignaux() {
