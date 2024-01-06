@@ -83,6 +83,13 @@ int redirection(char** tab, int taille, int *res, char *end, listeJobs *lJobs) {
             if (fd_temp < 0) {
                 perror("open");
                 err = 1;
+                // Restaurer les descripteurs de fichiers
+                for(int i = 0; i < 3; i++) {
+                    if(canalAff[i] != -1) {
+                        dup2(canalAff[i], i); // Restaurer le descripteur de fichier
+                        close(canalAff[i]);   // Fermer le descripteur de fichier temporaire
+                    }
+                }
                 return 1;
             }
             canalAff[0] = dup(STDIN_FILENO);
@@ -98,6 +105,13 @@ int redirection(char** tab, int taille, int *res, char *end, listeJobs *lJobs) {
             if (fd_temp < 0) {
                 perror("open");
                 err = 1;
+                // Restaurer les descripteurs de fichiers
+                for(int i = 0; i < 3; i++) {
+                    if(canalAff[i] != -1) {
+                        dup2(canalAff[i], i); // Restaurer le descripteur de fichier
+                        close(canalAff[i]);   // Fermer le descripteur de fichier temporaire
+                    }
+                }
                 return 1;
             }
             canalAff[1] = dup(STDOUT_FILENO);
@@ -112,6 +126,13 @@ int redirection(char** tab, int taille, int *res, char *end, listeJobs *lJobs) {
             if (fd_temp < 0) {
                 perror("open");
                 err = 1;
+                // Restaurer les descripteurs de fichiers
+                for(int i = 0; i < 3; i++) {
+                    if(canalAff[i] != -1) {
+                        dup2(canalAff[i], i); // Restaurer le descripteur de fichier
+                        close(canalAff[i]);   // Fermer le descripteur de fichier temporaire
+                    }
+                }
                 return 1;
             }
             canalAff[2] = dup(STDERR_FILENO);
@@ -147,11 +168,32 @@ int redirection(char** tab, int taille, int *res, char *end, listeJobs *lJobs) {
             if (WIFEXITED(status)) {
                 // Récupérer la valeur de retour du processus fils
                 int exit_status = WEXITSTATUS(status);
+                // Restaurer les descripteurs de fichiers
+                for(int i = 0; i < 3; i++) {
+                    if(canalAff[i] != -1) {
+                        dup2(canalAff[i], i); // Restaurer le descripteur de fichier
+                        close(canalAff[i]);   // Fermer le descripteur de fichier temporaire
+                    }
+                }
                 return exit_status;
             } else {
                 // Le processus fils ne s'est pas terminé normalement
+                // Restaurer les descripteurs de fichiers
+                for(int i = 0; i < 3; i++) {
+                    if(canalAff[i] != -1) {
+                        dup2(canalAff[i], i); // Restaurer le descripteur de fichier
+                        close(canalAff[i]);   // Fermer le descripteur de fichier temporaire
+                    }
+                }
                 return 1;
             }
+    }
+    // Restaurer les descripteurs de fichiers
+    for(int i = 0; i < 3; i++) {
+        if(canalAff[i] != -1) {
+            dup2(canalAff[i], i); // Restaurer le descripteur de fichier
+            close(canalAff[i]);   // Fermer le descripteur de fichier temporaire
+        }
     }
     return 1;
 }
@@ -205,6 +247,7 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     } else {
         // Processus père
         if (!arrierePlan) {
+            // On ignore les signaux SIGINT et SIGTSTP
             ignSignaux();
             // On met le groupe de processus du fils en avant-plan
             if(tcsetpgrp(STDIN_FILENO, pid) == -1) {
