@@ -205,8 +205,20 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     } else {
         // Processus père
         if (!arrierePlan) {
+            // On met le groupe de processus du fils en avant-plan
+            if(tcsetpgrp(STDIN_FILENO, pid) == -1) {
+                perror("tcsetpgrp child");
+            }
+            
             int enfant;
             pid_t tmp = waitpid(pid, &enfant, WUNTRACED);
+
+            // Après que le fils a terminé, remettre le groupe de processus du père en avant-plan
+            if(tcsetpgrp(STDIN_FILENO, getpid()) == -1) {
+                perror("tcsetpgrp parent");
+                // Handle error
+            }
+
             int res = WEXITSTATUS(enfant);
 
             if(tmp != -1){
