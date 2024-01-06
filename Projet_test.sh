@@ -8,6 +8,7 @@ fi
 
 AUTOTEST_GIT="https://gaufre.informatique.univ-paris-diderot.fr/geoffroy/sy5-2023-2024-projet-jsh-autotests.git"
 AUTOTEST_DIR=".sy5-2023-2024-projet-jsh-autotests.nosync"
+TEST_FOLDER_FILTER=rendu-final-C-bg-fg
 
 function file_ends_on_line_start() {
     [ ! -s "$1" -o $(tail -c 1 "$1" | wc -l) -gt 0 ]
