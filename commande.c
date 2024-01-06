@@ -315,7 +315,7 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
 int bg(listeJobs *lJobs, int jobId) {
     Job *job = findJobById(lJobs, jobId);
     if (job == NULL) {
-        printf("Job [%d] not found.\n", jobId);
+        printf("Job [%d] non trouvé.\n", jobId);
         return -1;
     }
     if (kill(-(job->gidProc), SIGCONT) < 0) {
