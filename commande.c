@@ -59,6 +59,19 @@ int commande_interne(char *ligne, int *res, char *end, listeJobs *lJobs){
                 else *res = killC(lJobs, -1, args);
 
             }
+        }else if (strcmp(args, "bg") == 0) {
+            if((args = strtok(NULL, " ")) != NULL && args[0] == '%') {
+                bg(lJobs, args);
+            } else {
+                printf("Usage: bg %%jobid\n");
+            }
+        }
+        else if (strcmp(args, "fg") == 0) {
+            if((args = strtok(NULL, " ")) != NULL && args[0] == '%') {
+                fg(lJobs, args);
+            } else {
+                printf("Usage: fg %%jobid\n");
+            }
         }else{
             free(cmd);
             free(ligneTmp);
@@ -295,5 +308,38 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     }
 
     free(ligne);
+    return 0;
+}
+
+
+int bg(listeJobs *lJobs, int jobId) {
+    Job *job = findJobById(lJobs, jobId);
+    if (job == NULL) {
+        printf("Job [%d] not found.\n", jobId);
+        return -1;
+    }
+    if (kill(-(job->gidProc), SIGCONT) < 0) {
+        perror("kill (SIGCONT)");
+        return -1;
+    }
+    job->etatJob = Running;
+    return 0;
+}
+
+int fg(listeJobs *lJobs, int jobId) {
+    Job *job = findJobById(lJobs, jobId);
+    if (job == NULL) {
+        printf("Job [%d] non trouvé.\n", jobId);
+        return -1;
+    }
+    if (kill(-(job->gidProc), SIGCONT) < 0) {
+        perror("kill (SIGCONT)");
+        return -1;
+    }
+    job->etatJob = Running;
+    // Attendre que le travail soit terminé
+    int status;
+    waitpid(job->gidProc, &status, WUNTRACED);
+    // Vous pouvez traiter davantage l'état du travail en fonction de la valeur de status
     return 0;
 }

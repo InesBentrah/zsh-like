@@ -18,6 +18,7 @@ char *etatToChar(enum etat etat);
 void viderListe(listeJobs *lJobs);
 void affichageJob(Job *job, int x, int fonction);
 int getJob(listeJobs *lJobs, int pid);
+Job* findJobById(listeJobs *lJobs, int jobId);
 int miseAJour(listeJobs *lJobs, int x);
 int miseAJourSupp(listeJobs *lJobs, int x);
 void supprimerJob(listeJobs *lJob, Job *job);
