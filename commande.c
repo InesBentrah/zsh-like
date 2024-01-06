@@ -205,8 +205,10 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     } else {
         // Processus père
         if (!arrierePlan) {
+            ignSignaux();
             // On met le groupe de processus du fils en avant-plan
             if(tcsetpgrp(STDIN_FILENO, pid) == -1) {
+                // printf("erreur tcsetpgrp\n");
                 perror("tcsetpgrp child");
             }
             
@@ -214,7 +216,8 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
             pid_t tmp = waitpid(pid, &enfant, WUNTRACED);
 
             // Après que le fils a terminé, remettre le groupe de processus du père en avant-plan
-            if(tcsetpgrp(STDIN_FILENO, getpid()) == -1) {
+            if(tcsetpgrp(STDIN_FILENO, getpgrp()) == -1) {
+
                 perror("tcsetpgrp parent");
                 // Handle error
             }
