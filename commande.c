@@ -260,7 +260,7 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     } else {
         // Processus père
         if (!arrierePlan) {
-            // On ignore les signaux SIGINT et SIGTSTP
+            // On ignore les signaux SIGINT
             ignSignaux();
 
             if (isatty(STDIN_FILENO)){ 
