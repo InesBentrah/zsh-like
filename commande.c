@@ -61,14 +61,14 @@ int commande_interne(char *ligne, int *res, char *end, listeJobs *lJobs){
             }
         }else if (strcmp(args, "bg") == 0) {
             if((args = strtok(NULL, " ")) != NULL && args[0] == '%') {
-                bg(lJobs, args);
+                bg(lJobs,  atoi(args + 1));
             } else {
                 printf("Usage: bg %%jobid\n");
             }
         }
         else if (strcmp(args, "fg") == 0) {
             if((args = strtok(NULL, " ")) != NULL && args[0] == '%') {
-                fg(lJobs, args);
+                fg(lJobs,  atoi(args + 1));
             } else {
                 printf("Usage: fg %%jobid\n");
             }
