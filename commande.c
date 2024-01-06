@@ -249,20 +249,24 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
         if (!arrierePlan) {
             // On ignore les signaux SIGINT et SIGTSTP
             ignSignaux();
-            // On met le groupe de processus du fils en avant-plan
-            if(tcsetpgrp(STDIN_FILENO, pid) == -1) {
-                // printf("erreur tcsetpgrp\n");
-                perror("tcsetpgrp child");
+
+            if (isatty(STDIN_FILENO)){ 
+               // On met le groupe de processus du fils en avant-plan
+                if(tcsetpgrp(STDIN_FILENO, pid) == -1) {
+                    // printf("erreur tcsetpgrp\n");
+                    perror("tcsetpgrp child");
+             }
             }
             
             int enfant;
             pid_t tmp = waitpid(pid, &enfant, WUNTRACED);
+            if (isatty(STDIN_FILENO)){ 
+                // Après que le fils a terminé, remettre le groupe de processus du père en avant-plan
+                if(tcsetpgrp(STDIN_FILENO, getpgrp()) == -1) {
 
-            // Après que le fils a terminé, remettre le groupe de processus du père en avant-plan
-            if(tcsetpgrp(STDIN_FILENO, getpgrp()) == -1) {
-
-                perror("tcsetpgrp parent");
-                // Handle error
+                    perror("tcsetpgrp parent");
+                    // Handle error
+                }
             }
 
             int res = WEXITSTATUS(enfant);
