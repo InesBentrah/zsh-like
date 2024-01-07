@@ -118,7 +118,7 @@ void ignSignaux() {
 
     sigaction(SIGINT, &act, NULL);
     sigaction(SIGTERM, &act, NULL);
-    sigaction(SIGTTIN, &act, NULL);
+    //sigaction(SIGTTIN, &act, NULL);
     sigaction(SIGQUIT, &act, NULL);
     sigaction(SIGTTOU, &act, NULL);
     // sigaction(SIGTSTP, &act, NULL);

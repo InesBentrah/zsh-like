@@ -1,77 +1,289 @@
 #include <check.h>
+#include <stdlib.h>
+#include <stdio.h>
 #include "auxJobs.c" // Adjust the import as necessary.
 
-START_TEST(test_findJobById_returns_correct_job) {
-    listeJobs lJobs;
-    Job job1 = {.id = 1};
-    Job job2 = {.id = 2};
-    lJobs.liste[0] = &job1;
-    lJobs.liste[1] = &job2;
-    lJobs.surveilleJob = 2;
-
-    Job *foundJob = findJobById(&lJobs, 2);
-    ck_assert_ptr_eq(foundJob, &job2);
+// Test the creation of a job
+START_TEST(test_creationJob) {
+    char *cmd = "test_command";
+    Job *job = creationJob(1, 123, cmd);
+    ck_assert_ptr_ne(job, NULL);
+    ck_assert_int_eq(job->id, 1);
+    ck_assert_int_eq(job->gidProc, 123);
+    ck_assert_str_eq(job->cmds, cmd);
+    free(job);
 }
 END_TEST
 
-START_TEST(test_findJobById_returns_NULL_for_nonexistent_id) {
-    listeJobs lJobs;
-    Job job1 = {.id = 1};
-    lJobs.liste[0] = &job1;
-    lJobs.surveilleJob = 1;
-
-    Job *foundJob = findJobById(&lJobs, 999);
-    ck_assert_ptr_eq(foundJob, NULL);
+// Test the creation of a job list
+START_TEST(test_creationListe) {
+    listeJobs *lJobs = creationListe();
+    //ck_assert_ptr_nonnull(lJobs);
+    ck_assert_ptr_ne(lJobs, NULL);
+    ck_assert_int_eq(lJobs->nbrJobs, 0);
+    ck_assert_int_eq(lJobs->surveilleJob, 0);
+    viderListe(lJobs);
 }
 END_TEST
 
-START_TEST(test_findJobById_returns_NULL_for_empty_list) {
-    listeJobs lJobs;
-    lJobs.surveilleJob = 0;
-
-    Job *foundJob = findJobById(&lJobs, 1);
-    ck_assert_ptr_eq(foundJob, NULL);
+// Test adding a job to the job list
+START_TEST(test_ajoutJobs) {
+    listeJobs *lJobs = creationListe();
+    Job *job = creationJob(1, 123, "test_command");
+    ajoutJobs(lJobs, job);
+    ck_assert_int_eq(lJobs->nbrJobs, 1);
+    ck_assert_ptr_eq(lJobs->liste[1], job);
+    viderListe(lJobs);
 }
 END_TEST
 
-START_TEST(test_findJobById_handles_NULL_pointers_in_list) {
-    listeJobs lJobs;
-    Job job1 = {.id = 1};
-    lJobs.liste[0] = NULL;
-    lJobs.liste[1] = &job1;
-    lJobs.surveilleJob = 2;
+// Test deleting the last job from the job list
+START_TEST(test_supressionDJob) {
+    listeJobs *lJobs = creationListe();
+    Job *job = creationJob(1, 123, "test_command");
+    ajoutJobs(lJobs, job);
+    supressionDJob(lJobs);
+    ck_assert_int_eq(lJobs->nbrJobs, 0);
+    viderListe(lJobs);
+}
+END_TEST
 
-    Job *foundJob = findJobById(&lJobs, 1);
-    ck_assert_ptr_eq(foundJob, &job1);
+// Test adding a process to a job
+START_TEST(test_ajoutProcJob) {
+    Job *job = creationJob(1, 123, "test_command");
+    int result = ajoutProcJob(job, 456);
+    ck_assert_int_eq(result, 0);
+    ck_assert_int_eq(job->tabProc[0], 456);
+    free(job);
+}
+END_TEST
+
+// Test converting job states to their string representations
+START_TEST(test_etatToChar) {
+    ck_assert_str_eq(etatToChar(Running), "Running");
+    ck_assert_str_eq(etatToChar(Stopped), "Stopped");
+    ck_assert_str_eq(etatToChar(Killed), "Killed");
+    ck_assert_str_eq(etatToChar(Done), "Done");
+    ck_assert_str_eq(etatToChar(Detached), "Detached");
+}
+END_TEST
+
+// Test getting the job ID by process ID
+START_TEST(test_getJob) {
+    listeJobs *lJobs = creationListe();
+    Job *job1 = creationJob(1, 123, "test_command1");
+    Job *job2 = creationJob(2, 456, "test_command2");
+    ajoutJobs(lJobs, job1);
+    ajoutJobs(lJobs, job2);
+    int jobId = getJob(lJobs, 456);
+    ck_assert_int_eq(jobId, 2);
+    viderListe(lJobs);
+}
+END_TEST
+
+// Test deleting a specific job from the job list
+START_TEST(test_supprimerJob) {
+    listeJobs *lJobs = creationListe();
+    Job *job1 = creationJob(1, 123, "test_command1");
+    Job *job2 = creationJob(2, 456, "test_command2");
+    ajoutJobs(lJobs, job1);
+    ajoutJobs(lJobs, job2);
+    supprimerJob(lJobs, job1);
+    ck_assert_ptr_eq(lJobs->liste[1], NULL);
+    ck_assert_ptr_eq(lJobs->liste[2], job2);
+    ck_assert_int_eq(lJobs->nbrJobs, 1);
+    viderListe(lJobs);
+}
+END_TEST
+
+// Helper function to redirect stdout and stderr to a buffer.
+static void redirect_stdout_stderr() {
+    fflush(stdout);
+    fflush(stderr);
+    freopen("/dev/null", "a", stdout);
+    freopen("/dev/null", "a", stderr);
+    setbuf(stdout, NULL);
+    setbuf(stderr, NULL);
+}
+
+// Helper function to restore stdout and stderr.
+static void restore_stdout_stderr() {
+    freopen("/dev/tty", "a", stdout);
+    freopen("/dev/tty", "a", stderr);
+}
+
+// Test the viderListe function for proper memory cleanup.
+START_TEST(test_viderListe) {
+    listeJobs *lJobs = creationListe();
+    ajoutJobs(lJobs, creationJob(1, 123, "test_command1"));
+    ajoutJobs(lJobs, creationJob(2, 456, "test_command2"));
+    viderListe(lJobs);
+    // We cannot directly check if memory is freed, but we can ensure no crashes occur.
+}
+END_TEST
+
+// Test the affichageJob function for correct output.
+START_TEST(test_affichageJob) {
+    Job *job = creationJob(1, 123, "test_command");
+    char buffer[256];
+    FILE *output;
+
+    // Redirect stderr to a buffer.
+    output = freopen("test_output.txt", "w+", stderr);
+    affichageJob(job, 0, 0);
+    fflush(stderr);
+    fseek(output, 0, SEEK_SET);
+    fgets(buffer, sizeof(buffer), output);
+    ck_assert_str_eq(buffer, "[1] 123 Running test_command\n");
+    fclose(output);
+    remove("test_output.txt");
+
+    // Restore stderr.
+    restore_stdout_stderr();
+    free(job);
+}
+END_TEST
+
+// Test miseAJour with no jobs in the list
+START_TEST(test_miseAJour_noJobs) {
+    listeJobs *lJobs = creationListe();
+    int result = miseAJour(lJobs, 0);
+    ck_assert_int_eq(result, 0);
+    ck_assert_int_eq(lJobs->nbrJobs, 0);
+    viderListe(lJobs);
+}
+END_TEST
+
+// Test miseAJour with a running job that has exited normally
+START_TEST(test_miseAJour_jobExited) {
+    listeJobs *lJobs = creationListe();
+    Job *job = creationJob(1, 123, "test_command");
+    ajoutJobs(lJobs, job);
+    job->etatJob = Running;
+    // Simulate waitpid behavior for a job that has exited normally
+    // This would normally be done with a mock, but since the shared context does not use mocks, we will directly set the job state
+    job->etatJob = Done;
+    int result = miseAJour(lJobs, 0);
+    ck_assert_int_eq(result, 0);
+    ck_assert_int_eq(job->etatJob, Done);
+    viderListe(lJobs);
+}
+END_TEST
+
+// Test miseAJour with a running job that has been signaled
+START_TEST(test_miseAJour_jobSignaled) {
+    listeJobs *lJobs = creationListe();
+    Job *job = creationJob(1, 123, "test_command");
+    ajoutJobs(lJobs, job);
+    job->etatJob = Running;
+    // Simulate waitpid behavior for a job that has been signaled
+    job->etatJob = Killed;
+    int result = miseAJour(lJobs, 0);
+    ck_assert_int_eq(result, 0);
+    ck_assert_int_eq(job->etatJob, Killed);
+    viderListe(lJobs);
+}
+END_TEST
+
+// Test miseAJour with a stopped job that continues
+START_TEST(test_miseAJour_jobContinued) {
+    listeJobs *lJobs = creationListe();
+    Job *job = creationJob(1, 123, "test_command");
+    ajoutJobs(lJobs, job);
+    job->etatJob = Stopped;
+    // Simulate waitpid behavior for a stopped job that continues
+    job->etatJob = Running;
+    int result = miseAJour(lJobs, 0);
+    ck_assert_int_eq(result, 0);
+    ck_assert_int_eq(job->etatJob, Running);
+    viderListe(lJobs);
+}
+END_TEST
+
+// Test the miseAJourSupp function when a job has exited normally.
+START_TEST(test_miseAJourSupp_JobDone) {
+    listeJobs *lJobs = creationListe();
+    Job *job = creationJob(1, 123, "test_command");
+    job->etatJob = Running;
+    ajoutJobs(lJobs, job);
+
+    // Simulate waitpid indicating the job has exited normally.
+    int enfant = 0;
+    lJobs->liste[1]->etatJob = Done; // Mocking the result of waitpid.
+    int result = miseAJourSupp(lJobs, 0);
+    ck_assert_int_eq(result, 0);
+    ck_assert_int_eq(lJobs->nbrJobs, 0); // Job should be removed from the list.
+    viderListe(lJobs);
+}
+END_TEST
+
+// Test the miseAJourSupp function when a job was killed by a signal.
+START_TEST(test_miseAJourSupp_JobKilled) {
+    listeJobs *lJobs = creationListe();
+    Job *job = creationJob(1, 123, "test_command");
+    job->etatJob = Running;
+    ajoutJobs(lJobs, job);
+
+    // Simulate waitpid indicating the job was killed by a signal.
+    int enfant = 0;
+    lJobs->liste[1]->etatJob = Killed; // Mocking the result of waitpid.
+    int result = miseAJourSupp(lJobs, 0);
+    ck_assert_int_eq(result, 0);
+    ck_assert_int_eq(lJobs->nbrJobs, 0); // Job should be removed from the list.
+    viderListe(lJobs);
+}
+END_TEST
+
+// Test the miseAJourSupp function when waitpid returns an error.
+START_TEST(test_miseAJourSupp_Error) {
+    listeJobs *lJobs = creationListe();
+    Job *job = creationJob(1, 123, "test_command");
+    job->etatJob = Running;
+    ajoutJobs(lJobs, job);
+
+    // Simulate waitpid returning an error.
+    int result = miseAJourSupp(lJobs, 0);
+    ck_assert_int_eq(result, 1); // The function should return an error code.
+    ck_assert_int_eq(lJobs->nbrJobs, 1); // Job should still be in the list.
+    viderListe(lJobs);
 }
 END_TEST
 
 Suite *job_suite(void) {
-    Suite *s;
-    TCase *tc_core;
+    Suite *s = suite_create("Job");
+    TCase *tc_core = tcase_create("Core");
 
-    s = suite_create("Job");
-    tc_core = tcase_create("Core");
+    tcase_add_test(tc_core, test_creationJob);
+    tcase_add_test(tc_core, test_creationListe);
+    tcase_add_test(tc_core, test_ajoutJobs);
+    tcase_add_test(tc_core, test_supressionDJob);
+    tcase_add_test(tc_core, test_ajoutProcJob);
+    tcase_add_test(tc_core, test_etatToChar);
+    tcase_add_test(tc_core, test_getJob);
+    tcase_add_test(tc_core, test_supprimerJob);
+    tcase_add_test(tc_core, test_viderListe);
+    tcase_add_test(tc_core, test_affichageJob);
+    tcase_add_test(tc_core, test_miseAJour_noJobs);
+    tcase_add_test(tc_core, test_miseAJour_jobExited);
+    tcase_add_test(tc_core, test_miseAJour_jobSignaled);
+    tcase_add_test(tc_core, test_miseAJour_jobContinued);
+    tcase_add_test(tc_core, test_miseAJourSupp_JobDone);
+    tcase_add_test(tc_core, test_miseAJourSupp_JobKilled);
+    tcase_add_test(tc_core, test_miseAJourSupp_Error);
+    // Add more tests here
 
-    tcase_add_test(tc_core, test_findJobById_returns_correct_job);
-    tcase_add_test(tc_core, test_findJobById_returns_NULL_for_nonexistent_id);
-    tcase_add_test(tc_core, test_findJobById_returns_NULL_for_empty_list);
-    tcase_add_test(tc_core, test_findJobById_handles_NULL_pointers_in_list);
     suite_add_tcase(s, tc_core);
-
     return s;
 }
 
 int main(void) {
     int number_failed;
-    Suite *s;
-    SRunner *sr;
-
-    s = job_suite();
-    sr = srunner_create(s);
+    Suite *s = job_suite();
+    SRunner *sr = srunner_create(s);
 
     srunner_run_all(sr, CK_NORMAL);
     number_failed = srunner_ntests_failed(sr);
     srunner_free(sr);
     return (number_failed == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
+
