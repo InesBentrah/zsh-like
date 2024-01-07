@@ -11,7 +11,8 @@ Job *creationJob(int nb, int pid, char *cmd){
 
   job -> id = nb;
   job -> gidProc = pid;
-  memset(job -> tabProc, -1, sizeof(job -> tabProc));
+  for(int i = 0; i < 512; i++) job -> tabProc[i] = NULL;
+
   job -> etatJob = Running;
   strcpy(job -> cmds, cmd);
 
@@ -58,40 +59,22 @@ void ajoutJobs(listeJobs *lJobs, Job *job){
   }
 }
 
-// Fonction qui permet de supprimer le dernier job ajouté
-void supressionDJob(listeJobs *lJobs) {
-    if (lJobs == NULL) {
-        printf("La liste de Jobs est NULL !\n");
-        return;
-    }
+int ajoutProcJob(Job *job, pid_t pid, char *cmd){
+  // On crée un objet de type Process
+  Process *proc = malloc(sizeof(Process));
+  proc -> pid = pid;
+  strcpy(proc -> cmds, cmd);
 
-    if (lJobs -> nbrJobs > 0) {
-        lJobs -> nbrJobs--;
-        lJobs -> surveilleJob--;
-        free(lJobs -> liste[lJobs -> nbrJobs + 1]); 
-        lJobs -> liste[lJobs -> nbrJobs + 1] = NULL;
-    } else {
-        printf("Limite de jobs atteinte !\n");
-    }
-}
-
-
-int ajoutProcJob(Job *job, pid_t proc) {
-  // On vérifie que le processus existe
-  if (kill(proc, 0) == -1) {
-    perror("Le processus n'existe pas");
-    return 1;
-  }
   // On ajoute le processus à tabProc
   for(int i = 0; i < 512; i++){
-    if(job -> tabProc[i] == -1){
+    if(job -> tabProc[i] == NULL){
       job -> tabProc[i] = proc;
       break;
     }
   }
 
   // On redefinit l'id de groupe proc du processus avec celui du job
-  if (setpgid(proc, job -> gidProc) == -1) {
+  if (setpgid(proc -> pid, job -> gidProc) == -1) {
     perror("Erreur lors de la définition du groupe de processus du nouveau processus");
     return 1;
   }
@@ -111,11 +94,16 @@ char *etatToChar(etat etat){
   }
 }
 
+// Fonction qui libère la memoire alloué pour le job donné en paramètre
+void libererJob(Job *job){
+  for(int i = 0; i < 512; i++) free(job -> tabProc[i]);
+  free(job);
+}
+
 // Fonction qui permet de nettoyer la memoire alloué lors de la création des jobs et de la liste de jobs
 void viderListe(listeJobs *lJobs){
   for(int i = 1; i < lJobs -> nbrJobs + 1; i++)
-   free(lJobs -> liste[i]);
-
+    libererJob(lJobs -> liste[i]);
   free(lJobs);
 }
 
@@ -127,48 +115,35 @@ void affichageJob(Job *job, int x, int fonction){
   }else if(x == 0 && fonction == 1){
     // Affichage simple de touts les jobs avec l'appel de jobs
     printf("[%i] %i %s %s\n", job -> id, job -> gidProc, etatToChar(job -> etatJob), job -> cmds);
-  }else{
-    // Affichage de toute l'arborescence de touts les jobs
-    printf("Option -t pas encore dispo\n");
   }
 }
 
-// Fonction qui renvoie l'id du job correspondant au numéro de processus
-int getJob(listeJobs *lJobs, int pid){
-  for(int i = 1; i < lJobs -> nbrJobs + 1; i++){
-    if(lJobs -> liste[i] -> gidProc == pid) return i;
-  } 
-  // On renvoie -1 si l'id de processus ne correspond a aucun job
-  return -1;
-}
-
 void supprimerJob(listeJobs *lJobs, Job *job) {
-    if (lJobs == NULL || job == NULL) {
-        printf("Liste de jobs ou job NULL.\n");
-        return;
-    }
-    for (int i = 1; i <= lJobs->nbrJobs; i++) {
-      if (lJobs->liste[i] == job) {
-        // Job trouvé, procéder à la suppression
-        free(lJobs -> liste[i]);
-        lJobs -> liste[i] = NULL;
-
-        // Décaler les jobs suivants vers la gauche pour remplir le vide
-        for (int j = i; j < lJobs -> nbrJobs; j++) {
-          lJobs->liste[j] = lJobs->liste[j + 1];
-          if (lJobs->liste[j] != NULL) {
-              lJobs->liste[j]->id = j;
-          }
-        } 
-
-        lJobs -> liste[lJobs -> nbrJobs] = NULL; 
-        lJobs -> nbrJobs--;
-        lJobs -> surveilleJob--;
-      }
-    }
-
+  if(lJobs == NULL || job == NULL) {
+    printf("Liste de jobs ou job NULL.\n");
     return;
+  }
 
+  for(int i = 1; i <= lJobs -> nbrJobs; i++) {
+    if (lJobs -> liste[i] == job) {
+      // Job trouvé, procéder à la suppression
+      libererJob(lJobs -> liste[i]);
+      lJobs -> liste[i] = NULL;
+
+      // Décaler les jobs suivants vers la gauche pour remplir le vide
+      for(int j = i; j < lJobs -> nbrJobs; j++) {
+        lJobs -> liste[j] = lJobs -> liste[j + 1];
+        if (lJobs -> liste[j] != NULL) {
+            lJobs -> liste[j] -> id = j;
+        }
+      } 
+
+      lJobs -> liste[lJobs -> nbrJobs] = NULL; 
+      lJobs -> nbrJobs--;
+      lJobs -> surveilleJob--;
+
+    }
+  }
 }
 
 // Mise a jour de touts les jobs de la liste de Jobs 
@@ -187,11 +162,9 @@ int miseAJour(listeJobs *lJobs, int x){
           if (WIFEXITED(enfant)) {
             lJobs -> liste[i] -> etatJob = Done;
             if(x == 0){
-              //fprintf(stderr, "Affichage de Done par miseAJour\n");
               lJobs -> surveilleJob--;
               affichageJob(lJobs -> liste[i], 0, 0);
             }
-            //supprimerJob(lJobs, lJobs -> liste[i]); // ***
 
           } else if (WIFSIGNALED(enfant)) {
             lJobs -> liste[i] -> etatJob = Killed;
@@ -199,7 +172,6 @@ int miseAJour(listeJobs *lJobs, int x){
               affichageJob(lJobs -> liste[i], 0, 0);
               lJobs -> surveilleJob--;
             }
-            //supprimerJob(lJobs, lJobs -> liste[i]); // ***
 
           } else if (WIFSTOPPED(enfant)) {
             lJobs -> liste[i] -> etatJob = Stopped;
@@ -223,22 +195,24 @@ int miseAJour(listeJobs *lJobs, int x){
             // Le job a été repris avec SIGCONT
             lJobs -> liste[i] -> etatJob = Running;
             affichageJob(lJobs -> liste[i], 0, 0);
+          
           }else if (WIFSIGNALED(enfant)) {
             lJobs -> liste[i] -> etatJob = Killed;
             if(x == 0){
               lJobs -> surveilleJob--;
-              affichageJob(lJobs -> liste[i], 0, 0); // pas sur pour lui placer un x == 0
+              affichageJob(lJobs -> liste[i], 0, 0);
             }
-            //suppressionJob(&lJobs, lJobs -> liste[i]); // ***
           }
         }
       }
     }
   }
+
+  miseAJourSupp(lJobs);
   return 0;
 }
 
-int miseAJourSupp(listeJobs *lJobs, int x){
+int miseAJourSupp(listeJobs *lJobs){
   if (lJobs -> nbrJobs > 0) {
     for (int i = 1; i <= lJobs -> nbrJobs; i++) {
       if (lJobs -> liste[i] != NULL && lJobs -> liste[i] -> etatJob == Running) {
@@ -282,11 +256,8 @@ int miseAJourSupp(listeJobs *lJobs, int x){
   return 0;
 }
 
-Job* findJobById(listeJobs *lJobs, int jobId) {
-    for (int i = 0; i < lJobs->surveilleJob; i++) {
-        if (lJobs->liste[i]!=NULL &&lJobs->liste[i]->id == jobId) {
-            return lJobs->liste[i];
-        }
-    }
-    return NULL;
+void afficheProc(Job *job){
+  for(int i = 0; job -> tabProc[i] != NULL; i++){
+    printf("  |%i %s %s\n", job -> tabProc[i] -> pid, etatToChar(job -> etatJob), job -> tabProc[i] -> cmds);
+  }
 }

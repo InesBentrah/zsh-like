@@ -11,7 +11,8 @@ int pwd();
 int exitCommande(char* a);
 int cd(char* ref);
 int afficheJobs(listeJobs *lJobs, char *option, char *jobs);
-void afficheJobsDone(listeJobs *lJobs);
 int killC(listeJobs *lJobs, int sig, char *id);
+int fg(listeJobs *lJobs, int jobId);
+int bg(listeJobs *lJobs, int jobId);
 
 #endif

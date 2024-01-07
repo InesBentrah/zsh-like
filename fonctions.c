@@ -101,13 +101,15 @@ int afficheJobs(listeJobs *lJobs, char *option, char *jobs){
     }else if(option == NULL){
         for(int i = 1; i < lJobs -> nbrJobs + 1; ++i){
             if(lJobs -> liste[i] -> etatJob != Killed && lJobs -> liste[i] -> etatJob != Done) affichageJob(lJobs -> liste[i], 0, 1);
-            //if(lJobs -> liste[i] -> etatJob == Done) suppressionJob(&lJobs, lJobs -> liste[i]);
         }
         
     }else if(strcmp(option, "-t") == 0){
         // On lance une boucle qui nous affichera tout les jobs
         for(int i = 1; i < lJobs -> nbrJobs + 1; ++i){
-            if(lJobs -> liste[i] -> etatJob != Killed) affichageJob(lJobs -> liste[i], 1, 1);
+            if(lJobs -> liste[i] -> etatJob != Killed){
+                affichageJob(lJobs -> liste[i], 1, 1);
+                afficheProc(lJobs -> liste[i]);
+            }
         }
 
     }else{
@@ -117,20 +119,6 @@ int afficheJobs(listeJobs *lJobs, char *option, char *jobs){
     }
     
     return 0;
-}
-
-void afficheJobsDone(listeJobs *lJobs){
-    if(lJobs == NULL){
-        printf("Impossible d'accèder aux jobs crée par jsh !\n");
-        return;
-    }
-
-    for(int i = 1; i < lJobs -> nbrJobs + 1; i++){
-        if(lJobs -> liste[i] -> etatJob == Killed || lJobs -> liste[i] -> etatJob == Done) {
-            affichageJob(lJobs -> liste[i], 0, 1);
-            supprimerJob(lJobs, lJobs -> liste[i]);
-        }
-    }
 }
 
 int killC(listeJobs *lJobs, int sig, char *id) {
@@ -177,5 +165,73 @@ int killC(listeJobs *lJobs, int sig, char *id) {
         }
     }
 
+    return 0;
+}
+
+int bg(listeJobs *lJobs, int jobId) {
+    if(lJobs == NULL){
+        printf("La liste de jobs est vide ! \n");
+        return 1;
+    }
+
+    Job *job = lJobs -> liste[jobId];
+
+    if (job == NULL) {
+        printf("Le job demandé n'existe pas !\n");
+        return 1;
+    }
+
+    if(job -> gidProc == -1){
+        printf("Job [%d] n'est pas en arrière-plan.\n", jobId);
+        return 1;
+    }
+
+    if (kill(-(job -> gidProc), SIGCONT) < 0) {
+        perror("kill (SIGCONT)");
+        return 1;
+    }
+
+    job -> etatJob = Running;
+    return 0;
+}
+
+int fg(listeJobs *lJobs, int jobId) {
+    if(lJobs == NULL){
+        printf("La liste de job est vide !\n");
+        return 1;
+    }
+
+    Job *job = lJobs -> liste[jobId];
+
+    if (job == NULL) {
+        printf("Le job demandé n'existe pas !\n");
+        return 1;
+    }
+    if (kill(-(job -> gidProc), SIGCONT) < 0) {
+        perror("kill (SIGCONT)");
+        return 1;
+    }
+    job -> etatJob = Running;
+
+    // Attendre que le travail soit terminé
+    int status;
+    waitpid(job -> gidProc, &status, WUNTRACED);
+    // Vous pouvez traiter davantage l'état du travail en fonction de la valeur de status
+    if (WIFEXITED(status)) {
+        // Le travail s'est terminé normalement
+        job -> etatJob = Done;
+        lJobs -> surveilleJob--;
+
+    } else if (WIFSIGNALED(status)) {
+        // Le travail a été tué par un signal
+        job -> etatJob = Killed;
+        affichageJob(job, 0, 0);
+        lJobs -> surveilleJob--;
+        
+    } else if (WIFSTOPPED(status)) {
+        // Le travail a été arrêté par un signal
+        job -> etatJob = Stopped;
+        affichageJob(job, 0, 0);
+    }
     return 0;
 }

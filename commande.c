@@ -1,7 +1,8 @@
 #include "commande.h"
-#include <bits/waitflags.h>
 
-int commande_interne(char *ligne, int *res, char *end, listeJobs *lJobs){
+int commande_interne(char *ligne, int *res, char *end, listeJobs *lJobs, struct sigaction act) {
+    dftSignaux(act);
+    
     char *ligneTmp = strdup(ligne);
     char *cmd = strdup(ligne);
     char *args = strtok(cmd, " ");
@@ -30,6 +31,7 @@ int commande_interne(char *ligne, int *res, char *end, listeJobs *lJobs){
                 snprintf(end, 100, "%d", *res);
                 free(ligneTmp);
                 free(cmd);
+                ignSignaux(act);
                 return -1;
 
             } else if(nbrArguments(ligneTmp, 2) == 0){
@@ -37,6 +39,7 @@ int commande_interne(char *ligne, int *res, char *end, listeJobs *lJobs){
                 end[sizeof(end) - 1] = '\0';
                 free(ligneTmp);
                 free(cmd);
+                ignSignaux(act);
                 return -1;
             }
 
@@ -47,8 +50,7 @@ int commande_interne(char *ligne, int *res, char *end, listeJobs *lJobs){
                 else *res = afficheJobs(lJobs, NULL, args);
 
             }else{
-                miseAJourSupp(lJobs, 1);
-                if(lJobs -> surveilleJob > 0) afficheJobsDone(lJobs);
+                miseAJourSupp(lJobs);
                 *res = afficheJobs(lJobs, NULL, NULL);
             }
 
@@ -61,30 +63,30 @@ int commande_interne(char *ligne, int *res, char *end, listeJobs *lJobs){
             }
         }else if (strcmp(args, "bg") == 0) {
             if((args = strtok(NULL, " ")) != NULL && args[0] == '%') {
-                bg(lJobs,  atoi(args + 1));
-            } else {
-                printf("Usage: bg %%jobid\n");
+                *res = bg(lJobs,  atoi(args + 1));
             }
         }
         else if (strcmp(args, "fg") == 0) {
             if((args = strtok(NULL, " ")) != NULL && args[0] == '%') {
-                fg(lJobs,  atoi(args + 1));
-            } else {
-                printf("Usage: fg %%jobid\n");
+                *res = fg(lJobs,  atoi(args + 1));
             }
         }else{
             free(cmd);
             free(ligneTmp);
+            ignSignaux(act);
             return 1;
         }
     }
 
     free(cmd);
     free(ligneTmp);
+    ignSignaux(act);
     return 0;
 }
 
-int redirection(char** tab, int taille, int *res, char *end, listeJobs *lJobs) {
+int redirection(char** tab, int taille, int *res, char *end, listeJobs *lJobs, struct sigaction act) {
+    dftSignaux(act);
+    
     int canalAff[3]={-1,-1,-1};
     int fd_temp;
     int err = 0;
@@ -125,6 +127,7 @@ int redirection(char** tab, int taille, int *res, char *end, listeJobs *lJobs) {
                         close(canalAff[i]);   // Fermer le descripteur de fichier temporaire
                     }
                 }
+                ignSignaux(act);
                 return 1;
             }
             canalAff[1] = dup(STDOUT_FILENO);
@@ -146,6 +149,7 @@ int redirection(char** tab, int taille, int *res, char *end, listeJobs *lJobs) {
                         close(canalAff[i]);   // Fermer le descripteur de fichier temporaire
                     }
                 }
+                ignSignaux(act);
                 return 1;
             }
             canalAff[2] = dup(STDERR_FILENO);
@@ -160,12 +164,13 @@ int redirection(char** tab, int taille, int *res, char *end, listeJobs *lJobs) {
     switch(fork()){
         case -1:
             printf("Erreur lors de la création du fils !\n");
+            ignSignaux(act);
             exit(1);
 
         case 0:
-            if((tmp=commande_interne(tab[0], res, end, lJobs)) == 1){
-                *res =  commande_externe(tab[0], lJobs); 
-            }   
+            if((tmp = commande_interne(tab[0], res, end, lJobs, act)) == 1){
+                *res = commande_externe(tab[0], lJobs, act); 
+            }  
             exit(err);
 
         default: // Processus parent
@@ -198,6 +203,7 @@ int redirection(char** tab, int taille, int *res, char *end, listeJobs *lJobs) {
                         close(canalAff[i]);   // Fermer le descripteur de fichier temporaire
                     }
                 }
+                ignSignaux(act);
                 return 1;
             }
     }
@@ -208,11 +214,14 @@ int redirection(char** tab, int taille, int *res, char *end, listeJobs *lJobs) {
             close(canalAff[i]);   // Fermer le descripteur de fichier temporaire
         }
     }
+    ignSignaux(act);
     return 1;
 }
 
 
-int commande_externe(char *lignetmp, listeJobs *lJobs) {
+int commande_externe(char *lignetmp, listeJobs *lJobs, struct sigaction act) {
+    dftSignaux(act);
+    
     int arrierePlan = 0;
     char *ligne = strdup(lignetmp);
 
@@ -233,15 +242,18 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     if (pid < 0) {
         perror("fork");
         free(ligne);
+        ignSignaux(act);
         return 1;
 
     } else if (pid == 0) {
-        signal(SIGINT, SIG_DFL);
-        signal(SIGQUIT, SIG_DFL);
-        signal(SIGTSTP, SIG_DFL);
-        signal(SIGTTIN, SIG_DFL);
-        signal(SIGTTOU, SIG_DFL);
-        signal(SIGCHLD, SIG_DFL);
+        struct sigaction act = { 0 };
+        act.sa_handler = SIG_DFL;
+
+        for(int i = 1; i < _NSIG; i++){
+            if(i == SIGINT || i == SIGQUIT || i == SIGTSTP 
+            || i == SIGTTIN || i == SIGTTOU || i == SIGCHLD)
+                sigaction(i, &act, NULL);
+        }
         
         setpgid(0, 0);
 
@@ -268,7 +280,7 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
         // Processus père
         if (!arrierePlan) {
             // On ignore les signaux SIGINT
-            ignSignaux();
+            ignSignaux(act);
 
             if (isatty(STDIN_FILENO)){ 
                // On met le groupe de processus du fils en avant-plan
@@ -302,11 +314,13 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
             }else {
                 printf("Commande inconnue !\n");
                 free(ligne);
+                ignSignaux(act);
                 return 1;
             }
 
             free(ligne);
             miseAJour(lJobs, 0);
+            ignSignaux(act);
             return res;
 
         }else{
@@ -315,60 +329,6 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
     }
 
     free(ligne);
-    return 0;
-}
-
-
-int bg(listeJobs *lJobs, int jobId) {
-    if(lJobs == NULL){
-        printf("Aucun job en cours.\n");
-        return 1;
-    }
-    Job *job = findJobById(lJobs, jobId);
-    if (job == NULL) {
-        printf("Job [%d] non trouvé.\n", jobId);
-        return 1;
-    }
-    if(job->gidProc == -1){
-        printf("Job [%d] n'est pas en arrière-plan.\n", jobId);
-        return 1;
-    }
-    if (kill(-(job->gidProc), SIGCONT) < 0) {
-        perror("kill (SIGCONT)");
-        return 1;
-    }
-    job->etatJob = Running;
-    return 0;
-}
-
-int fg(listeJobs *lJobs, int jobId) {
-    if(lJobs == NULL){
-        printf("Aucun job en cours.\n");
-        return 1;
-    }
-    Job *job = findJobById(lJobs, jobId);
-    if (job == NULL) {
-        printf("Job [%d] non trouvé.\n", jobId);
-        return 1;
-    }
-    if (kill(-(job->gidProc), SIGCONT) < 0) {
-        perror("kill (SIGCONT)");
-        return 1;
-    }
-    job->etatJob = Running;
-    // Attendre que le travail soit terminé
-    int status;
-    waitpid(job->gidProc, &status, WUNTRACED);
-    // Vous pouvez traiter davantage l'état du travail en fonction de la valeur de status
-    if (WIFEXITED(status)) {
-        // Le travail s'est terminé normalement
-        job->etatJob = Done;
-    } else if (WIFSIGNALED(status)) {
-        // Le travail a été tué par un signal
-        job->etatJob = Killed;
-    } else if (WIFSTOPPED(status)) {
-        // Le travail a été arrêté par un signal
-        job->etatJob = Stopped;
-    }
+    ignSignaux(act);
     return 0;
 }

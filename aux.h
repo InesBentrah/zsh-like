@@ -15,5 +15,6 @@ int transformerStringEnInt(char* a);
 char **extract_red(char *ligne);
 void freeTab(char** tab);
 void ignSignaux();
+void dftSignaux(struct sigaction act);
 
 #endif

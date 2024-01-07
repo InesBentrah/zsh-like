@@ -22,7 +22,10 @@ int main() {
   printf("Bienvenue sur jsh \n");
   rl_outstream = stderr;
 
+  struct sigaction act = { 0 };
+  ignSignaux(act);
   lJobs = creationListe();
+
   // On ajoute +30 car sinon on tombe dans un cas de invalid write dû à la taille donnée au malloc
   chemin_courant = (char *) malloc((MAX_CHAR + 30) * sizeof(char));
   adressePrompt(chemin_courant, lJobs -> surveilleJob);
@@ -36,25 +39,24 @@ int main() {
     tab = extract_red(ligneTmp);
 
     int len = 0;
-    for(int i=0; tab[i] != NULL; i++){
-      len += 1;
-    }
+    for(int i = 0; tab[i] != NULL; i++) len += 1;
 
-   if(tab[1] != NULL){
+    if(tab[1] != NULL){
       // printf("tab[0] = %s main", tab[0]);
-      res = redirection(tab, len, &res, end, lJobs);
+      res = redirection(tab, len, &res, end, lJobs, act);
       // printf("reidrection -> tmp = %i\n", tmp);
-      if(strcmp(tab[0],"exit") == 0) break; 
+      if(strcmp(tab[0], "exit") == 0) break; 
     }else{
       
       // on testera d'abord s'il y a redirection ( a faire)
-      if((tmp = commande_interne(ligne, &res, end, lJobs)) == 1)
-          res = commande_externe(ligneTmp, lJobs); 
+      if((tmp = commande_interne(ligne, &res, end, lJobs, act)) == 1)
+          res = commande_externe(ligneTmp, lJobs, act); 
       else if(tmp == -1){
         freeTab(tab);
         break;
       }
     }
+
     freeTab(tab);
     add_history(ligneTmp);
     free(ligneTmp);

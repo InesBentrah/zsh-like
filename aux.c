@@ -112,14 +112,24 @@ void freeTab(char** tab){
     tab = NULL;
 }
 
-void ignSignaux() {
-    struct sigaction act = { 0 };
+void ignSignaux(struct sigaction act) {
     act.sa_handler = SIG_IGN;
 
     sigaction(SIGINT, &act, NULL);
     sigaction(SIGTERM, &act, NULL);
-    //sigaction(SIGTTIN, &act, NULL);
+    sigaction(SIGTTIN, &act, NULL);
     sigaction(SIGQUIT, &act, NULL);
     sigaction(SIGTTOU, &act, NULL);
-    // sigaction(SIGTSTP, &act, NULL);
+    sigaction(SIGTSTP, &act, NULL);
+}
+
+void dftSignaux(struct sigaction act){
+    act.sa_handler = SIG_DFL;
+
+    sigaction(SIGINT, &act, NULL);
+    sigaction(SIGTERM, &act, NULL);
+    sigaction(SIGTTIN, &act, NULL);
+    sigaction(SIGQUIT, &act, NULL);
+    sigaction(SIGTTOU, &act, NULL);
+    sigaction(SIGTSTP, &act, NULL);
 }

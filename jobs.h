@@ -5,11 +5,17 @@ typedef enum etat{
     Running, Stopped, Detached, Killed, Done
 }etat;
 
+typedef struct Process Process;
+struct Process{
+    pid_t pid;
+    char cmds[1025];
+};
+
 typedef struct Job Job;
 struct Job{
     int id;
     pid_t gidProc;
-    pid_t tabProc[512];
+    Process *tabProc[512];
     etat etatJob;
     char cmds[1025];
 };

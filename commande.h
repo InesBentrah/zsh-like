@@ -10,10 +10,8 @@
 #include "auxJobs.h"
 #include "fonctions.h"
 
-int commande_externe(char *lignetmp, listeJobs *lJobs);
-int redirection(char** tab, int taille,int* res, char* end, listeJobs *lJobs);
-int commande_interne(char *ligne, int *res, char *end, listeJobs *lJobs);
+int commande_externe(char *lignetmp, listeJobs *lJobs, struct sigaction act);
+int redirection(char** tab, int taille,int* res, char* end, listeJobs *lJobs, struct sigaction act);
+int commande_interne(char *ligne, int *res, char *end, listeJobs *lJobs, struct sigaction act);
 
-int fg(listeJobs *lJobs, int jobId);
-int bg(listeJobs *lJobs, int jobId);
 #endif
