@@ -236,6 +236,13 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
         return 1;
 
     } else if (pid == 0) {
+        signal(SIGINT, SIG_DFL);
+        signal(SIGQUIT, SIG_DFL);
+        signal(SIGTSTP, SIG_DFL);
+        signal(SIGTTIN, SIG_DFL);
+        signal(SIGTTOU, SIG_DFL);
+        signal(SIGCHLD, SIG_DFL);
+        
         setpgid(0, 0);
 
         // Divise la ligne en arguments
@@ -353,5 +360,15 @@ int fg(listeJobs *lJobs, int jobId) {
     int status;
     waitpid(job->gidProc, &status, WUNTRACED);
     // Vous pouvez traiter davantage l'état du travail en fonction de la valeur de status
+    if (WIFEXITED(status)) {
+        // Le travail s'est terminé normalement
+        job->etatJob = Done;
+    } else if (WIFSIGNALED(status)) {
+        // Le travail a été tué par un signal
+        job->etatJob = Killed;
+    } else if (WIFSTOPPED(status)) {
+        // Le travail a été arrêté par un signal
+        job->etatJob = Stopped;
+    }
     return 0;
 }

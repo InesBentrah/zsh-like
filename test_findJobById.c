@@ -50,11 +50,23 @@ END_TEST
 
 // Test adding a process to a job
 START_TEST(test_ajoutProcJob) {
-    Job *job = creationJob(1, 123, "test_command");
-    int result = ajoutProcJob(job, 456);
-    ck_assert_int_eq(result, 0);
-    ck_assert_int_eq(job->tabProc[0], 456);
-    free(job);
+    Job *job = creationJob(1, getpid(), "test_command"); // 使用当前进程的PID
+    ck_assert_msg(job != NULL, "creationJob returned NULL");
+
+    pid_t child_pid = fork();
+    if (child_pid == 0) {
+        // 子进程: 立即退出
+        _exit(0);
+    } else {
+        // 父进程: 等待子进程退出，以确保PID是有效的
+        wait(NULL);
+        int result = ajoutProcJob(job, child_pid);
+        ck_assert_int_eq(result, 0);
+        ck_assert_int_eq(job->tabProc[0], child_pid);
+
+        // 清理
+        free(job);
+    }
 }
 END_TEST
 

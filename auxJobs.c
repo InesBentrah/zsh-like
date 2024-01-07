@@ -77,6 +77,11 @@ void supressionDJob(listeJobs *lJobs) {
 
 
 int ajoutProcJob(Job *job, pid_t proc) {
+  // On vérifie que le processus existe
+  if (kill(proc, 0) == -1) {
+    perror("Le processus n'existe pas");
+    return 1;
+  }
   // On ajoute le processus à tabProc
   for(int i = 0; i < 512; i++){
     if(job -> tabProc[i] == -1){
