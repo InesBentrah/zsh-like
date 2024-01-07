@@ -313,28 +313,40 @@ int commande_externe(char *lignetmp, listeJobs *lJobs) {
 
 
 int bg(listeJobs *lJobs, int jobId) {
+    if(lJobs == NULL){
+        printf("Aucun job en cours.\n");
+        return 1;
+    }
     Job *job = findJobById(lJobs, jobId);
     if (job == NULL) {
         printf("Job [%d] non trouvé.\n", jobId);
-        return -1;
+        return 1;
+    }
+    if(job->gidProc == -1){
+        printf("Job [%d] n'est pas en arrière-plan.\n", jobId);
+        return 1;
     }
     if (kill(-(job->gidProc), SIGCONT) < 0) {
         perror("kill (SIGCONT)");
-        return -1;
+        return 1;
     }
     job->etatJob = Running;
     return 0;
 }
 
 int fg(listeJobs *lJobs, int jobId) {
+    if(lJobs == NULL){
+        printf("Aucun job en cours.\n");
+        return 1;
+    }
     Job *job = findJobById(lJobs, jobId);
     if (job == NULL) {
         printf("Job [%d] non trouvé.\n", jobId);
-        return -1;
+        return 1;
     }
     if (kill(-(job->gidProc), SIGCONT) < 0) {
         perror("kill (SIGCONT)");
-        return -1;
+        return 1;
     }
     job->etatJob = Running;
     // Attendre que le travail soit terminé

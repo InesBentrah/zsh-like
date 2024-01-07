@@ -279,7 +279,7 @@ int miseAJourSupp(listeJobs *lJobs, int x){
 
 Job* findJobById(listeJobs *lJobs, int jobId) {
     for (int i = 0; i < lJobs->surveilleJob; i++) {
-        if (lJobs->liste[i]->id == jobId) {
+        if (lJobs->liste[i]!=NULL &&lJobs->liste[i]->id == jobId) {
             return lJobs->liste[i];
         }
     }
